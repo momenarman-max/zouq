@@ -2,5 +2,8 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "node build.cjs",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/zzoouuqq/:photo", "destination": "/assets/products/:photo" }
+  ]
 }

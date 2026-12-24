@@ -3,6 +3,12 @@
 .check/
 src/graphify-out/
 tests/
+docs/
+.github/
+node_modules/
+test-results/
+playwright-report/
+blob-report/
 *.md
 *.zip
 serve.cjs

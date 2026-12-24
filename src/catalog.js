@@ -60,4 +60,4 @@ const collection = [
 ];
 const sizes = ['XS','S','M','L','XL','XXL'];
 const shots = ['22-22','22-27','22-30','22-32','22-34','22-36','22-38','22-40','22-42','22-44','22-46','22-48','22-51','22-53','22-54','22-57','22-59','23-01','23-02','23-04'];
-const photoURL = n => 'zzoouuqq/photo_2026-06-16_03-' + shots[n-1] + '.jpg';
+const photoURL = n => 'assets/products/photo_2026-06-16_03-' + shots[n-1] + '.jpg';

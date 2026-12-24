@@ -4,6 +4,10 @@
 .check/
 src/graphify-out/
 node_modules/
+.npm/
+test-results/
+playwright-report/
+blob-report/
 dist/
 *.zip
 *.log

@@ -8,6 +8,4 @@ for (const filename of ['index.html', 'style.css', 'store.css', 'tokens.css', 'b
 for (const filename of readdirSync('src').filter(file => file.endsWith('.js'))) {
   copyFileSync('src/' + filename, 'dist/src/' + filename)
 }
-for (const dir of ['assets', 'zzoouuqq']) {
-  cpSync(dir, 'dist/' + dir, { recursive: true })
-}
+cpSync('assets', 'dist/assets', { recursive: true })
