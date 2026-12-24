@@ -9,7 +9,12 @@ const copy = {
   bag: ['حقيبة التسوّق','Shopping bag'],
   prev: ['القطعة السابقة','Previous design'],
   next: ['القطعة التالية','Next design'],
-  drag: ['مرّر المؤشّر أو اسحب','Hover or drag to browse'],
+  menu: ['القائمة','Menu'],
+  recent: ['شاهدتها مؤخرًا','Recently viewed'],
+  orders: ['طلباتي','My orders'],
+  admin: ['إدارة المتجر التجريبي','Demo store manager'],
+  help: ['الأسئلة والمساعدة','Help and FAQs'],
+  discover: ['اكتشف المجموعة','Explore the collection'],
   inspect: ['عرض القطعة','View details'],
   flipBack: ['عرض الخلف','View back'],
   flipFront: ['عرض الأمام','View front'],
@@ -20,7 +25,7 @@ const copy = {
 }
 const text = key => copy[key][inArabic()?0:1]
 const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`
-const price = n => `<bdi dir="ltr" class="price">$${n}</bdi>`
+const price = n => `<bdi dir="ltr" class="price">$${Number.isInteger(n)?n:n.toFixed(2)}</bdi>`
 const label = (i,colour,back) => [collection[i][lang][0],text(colour),text(back?'back':'front')].join(' / ')
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem('zouq.'+key)) ?? fallback }
@@ -57,17 +62,23 @@ function translate() {
   $('#language').setAttribute('aria-label',inArabic()?'English':'العربية')
   rail.update()
   counters()
+  storefront()
 }
 const sheet = $('#sheet')
 const quick = $('#quick')
 const page = () => stack.at(-1)
 const stack = []
-const validDesign = i=> Number.isInteger(i) && !!collection[i]
 const list = key=>{ const raw=load(key,[]); return Array.isArray(raw)?raw:[] }
 let favourites = [...new Set(list('saved').filter(validDesign))]
-let bag = list('bag').filter(x => x && validDesign(x.i) && Object.hasOwn(collection[x.i].photos,x.colour)
-    && sizes.includes(x.size) && Number.isInteger(x.qty) && x.qty>0 && x.qty<=10)
-const subtotal = () => bag.reduce((sum,line)=>sum+collection[line.i].price*line.qty,0)
+let bag = list('bag').filter(validLine)
+let recent = [...new Set(list('recent').filter(validDesign))]
+let coupon = load('coupon',false)===true && bag.length>0
+const ledger = readLedger(load('ledger',{}))
+const persistLedger = ()=>save('ledger',ledger)
+function remember(i) {
+  recent=[i,...recent.filter(n=>n!==i)]
+  save('recent',recent)
+}
 
 function counters() {
   const count = bag.reduce((n,line)=>n+line.qty,0)
@@ -86,11 +97,15 @@ function show(type,properties={}) {
   render()
 }
 function render() {
-  const views={all:galleryPage,saved:galleryPage,preview:previewPage,product:productPage,bag:bagPage,checkout:checkoutPage,done:donePage}
+  const views={
+    all:galleryPage,saved:galleryPage,recent:galleryPage,preview:previewPage,product:productPage,
+    bag:bagPage,checkout:checkoutPage,done:donePage,orders:ordersPage,order:orderPage,
+    menu:menuPage,help:helpPage,about:helpPage,admin:adminPage
+  }
   const state=page()
   sheet.className = 'view-'+state.type
   sheet.innerHTML = views[state.type]()
-  if (state.type==='all' || state.type==='saved') {
+  if (views[state.type]===galleryPage) {
     if (state.type==='all') $('.search-field input').value=state.query
     renderResults()
   }
@@ -143,6 +158,7 @@ function moveShirt(from, returning=false) {
 }
 function openPreview() {
   const start = shirtPose($('.hanger.current'))
+  remember(current.i)
   show('preview',current)
   if (!reduceMotion.matches) moveShirt(start)
 }
@@ -155,10 +171,11 @@ function closePreview() {
   const motion = flight || moveShirt(shirtPose($('.hanger.current')),true)
   motion.onfinish = ()=>sheet.close()
 }
-function openProduct({i,colour,back,size}) {
-  const source = sheet.open ? sheet.querySelector('.solo') : $('.hanger.current')
+function openProduct({i,colour,back,size,edit}) {
+  remember(i)
+  const source = sheet.open ? sheet.querySelector('.solo') : document.activeElement?.closest('.pick') ? null : $('.hanger.current')
   const start = source && shirtPose(source)
-  show('product',{i,colour,back,size})
+  show('product',{i,colour,back,size,edit})
   if (start?.height && !reduceMotion.matches) moveShirt(start)
 }
 function chooseColour(colour) {
@@ -167,7 +184,12 @@ function chooseColour(colour) {
   state.colour=colour
   const number=collection[state.i].photos[colour]
   $('#picture').innerHTML=bothSides(number)
-  if ($('#shade-name')) $('#shade-name').textContent=text(colour)
+  if (state.type==='product') {
+    $('#shade-name').textContent=text(colour)
+    if (!optionAvailable(state.i,colour,state.size)) state.size=undefined
+    $('.sizes').innerHTML=sizeButtons(state.i,colour,state.size)
+    $('#availability').textContent=stockMessage(state.i,colour,state.size)
+  }
   updatePressed('colour',colour)
   updatePhoto()
 }
@@ -186,34 +208,40 @@ function toggleSaved(i,button) {
   favourites=favourites.includes(i)?favourites.filter(id=>id!==i):[...favourites,i]
   save('saved',favourites)
   counters()
-  if(page().type==='saved') {
+  if(page()?.type==='saved') {
     renderResults()
     const next = sheet.querySelector('[data-do="like"]') || sheet.querySelector('[data-do="close"]')
     next.focus({preventScroll:true})
   } else {
-    const parent=button.parentElement
-    button.outerHTML=heart(i)
-    parent.querySelector('[data-do="like"]').focus({preventScroll:true})
+    button.setAttribute('aria-pressed',String(favourites.includes(i)))
   }
+  document.querySelectorAll('[data-do="like"][data-index="'+i+'"]').forEach(el=>{
+    const saved=favourites.includes(i)
+    el.setAttribute('aria-pressed',String(saved))
+    el.title=saved?word('إزالة من المفضلة','Remove from favourites'):word('إضافة إلى المفضلة','Add to favourites')
+    el.setAttribute('aria-label',el.title)
+  })
 }
 function persistBag() {
+  if (!bag.length) coupon=false
+  save('coupon',coupon)
   save('bag',bag)
   counters()
 }
 function add() {
-  const {i,colour,size}=page()
+  const {i,colour,size,edit}=page()
   if(!size) {
     $('#issue').textContent=word('اختر مقاسك أولًا.','Select your size first.')
     $('.sizes button').focus()
     return
   }
-  const same=bag.find(line=>line.i===i && line.colour===colour && line.size===size)
-  if(same?.qty>=10) {
-    $('#issue').textContent=word('الحد الأقصى 10 قطع من المقاس واللون نفسيهما.','Your bag already has 10 of this size and colour.')
+  const qty=bag[edit]?.qty || 1
+  const next=combineLines(bag.filter((_,j)=>j!==edit),[{i,colour,size,qty}])
+  if(!next) {
+    $('#issue').textContent=word('الكمية تتجاوز المتوفر أو الحد الأقصى ١٠ قطع. جرّب مقاسًا آخر.','This exceeds stock or the 10-item limit. Try a different size.')
     return
   }
-  if(same) same.qty++
-  else bag.push({i,colour,size,qty:1})
+  bag=next
   persistBag()
   showBag()
 }
@@ -225,7 +253,8 @@ function showBag() {
 function changeLine(index,key) {
   const line=bag[index]
   if(key==='remove') bag.splice(index,1)
-  else line.qty=Math.min(10,Math.max(1,line.qty+(key==='more'?1:-1)))
+  else if(key==='more') line.qty=Math.min(10,available(line),line.qty+1)
+  else line.qty=Math.max(1,line.qty-1)
   persistBag()
   const scroll=sheet.scrollTop
   sheet.innerHTML=bagPage()
@@ -235,15 +264,145 @@ function changeLine(index,key) {
   focus.focus({preventScroll:true})
 }
 function confirmDemo() {
-  const total=subtotal()+Number($('input[name=delivery]:checked').value)
+  const error=$('#checkout-error')
+  sheet.querySelectorAll('.field-error').forEach(el=>el.remove())
+  const delivery=Number($('input[name=delivery]:checked').value)
+  const payment=$('input[name=payment]:checked').value
+  for(const field of sheet.querySelectorAll('[data-field]')) {
+    if(field.closest('[hidden]')) continue
+    const value=field.value.trim()
+    const phone=field.type==='tel'
+    const ok=phone ? /^[+\d٠-٩\s()-]+$/.test(value) && /^[\d٠-٩]{7,15}$/.test(value.replace(/[^\d٠-٩]/g,'')) : value.length>=2
+    field.setAttribute('aria-invalid',String(!ok))
+    if(!ok) {
+      error.textContent=phone ? word('أدخل رقمًا تجريبيًا من ٧ إلى ١٥ خانة.','Use 7 to 15 digits for the sample phone number.') :
+        word('أكمل بيانات المستلم والاستلام.','Complete the recipient and delivery details.')
+      const warning = document.createElement('small')
+      warning.className='error field-error'
+      warning.textContent=error.textContent
+      field.after(warning)
+      field.focus()
+      return
+    }
+  }
+  const order=recordOrder(bag,delivery,payment,coupon)
+  if(!order) {
+    error.textContent=word('راجع الكميات في الحقيبة.','Please check the quantities in your bag.')
+    return
+  }
+  persistLedger()
   bag=[]
   persistBag()
   stack.length=0
-  show('done',{total})
+  show('done',{order})
 }
+function openGallery(type='all',theme='all') {
+  show(type,{filter:'all',theme,fit:'all',sort:'featured',query:''})
+}
+function selectStock(i) {
+  Object.assign(page(),{i,colour:Object.keys(collection[i].photos)[0]})
+  render()
+}
+function repeatOrder() {
+  const next=combineLines(bag,page().order.lines)
+  if(!next) {
+    $('#repeat-error').textContent=word('لا تكفي الكميات المتوفرة أو تجاوزت حدّ الحقيبة. لم نغيّر حقيبتك.','Insufficient stock or bag limit reached. Your bag is unchanged.')
+    return
+  }
+  bag=next
+  persistBag()
+  showBag()
+}
+function updateOrder(cancel=false) {
+  changeStatus(page().order,cancel)
+  persistLedger()
+  render()
+}
+// Let a shopper watch fulfilment from another tab on this device.
+window.addEventListener('storage',event=>{
+  if (event.key==='zouq.ledger') {
+    Object.assign(ledger,readLedger(load('ledger',{})))
+    for (const entry of stack) {
+      if(entry.order) entry.order=ledger.orders.find(o=>o.id===entry.order.id) || entry.order
+    }
+    storefront()
+    if (!page()) return
+    if (page().type==='all') renderResults()
+    if (['orders','order','bag','admin','product'].includes(page().type)) {
+      page().scroll=sheet.scrollTop
+      render()
+    }
+  }
+  if (event.key==='zouq.bag' || event.key==='zouq.coupon') {
+    bag=list('bag').filter(validLine)
+    coupon=bag.length>0 && load('coupon',false)===true
+    counters()
+    if (page()?.type==='bag') render()
+    if (page()?.type==='checkout' || page()?.edit!==undefined) showBag()
+  }
+})
+async function shareProduct() {
+  const {i,colour}=page()
+  const url=new URL(location.protocol==='file:'?'https://zouq-gamma.vercel.app/':location.href)
+  url.search=new URLSearchParams({design:collection[i].id,colour})
+  url.hash=''
+  const status=$('#copy-status')
+  try {
+    await navigator.clipboard.writeText(url.href)
+    status.textContent=word('تم نسخ الرابط','Link copied')
+  } catch {
+    const field=document.createElement('input')
+    field.value=url.href
+    field.readOnly=true
+    field.setAttribute('aria-label',word('رابط القطعة','Product link'))
+    status.replaceChildren(field)
+    field.select()
+  }
+}
+sheet.addEventListener('submit',event=>{
+  event.preventDefault()
+  if(event.target.id==='order-form') confirmDemo()
+  if(event.target.id==='coupon-form'){
+    if($('#coupon-input').value.trim().toUpperCase()!==couponCode) {
+      $('#promo-error').textContent=word('الرمز غير صحيح. جرّب ZOUQ10.','Invalid code. Try ZOUQ10.')
+      return
+    }
+    coupon=true
+    persistBag()
+    render()
+    $('#coupon-form button').focus()
+  }
+  if(event.target.id==='stock-form') {
+    const {i,colour}=page()
+    for(const input of sheet.querySelectorAll('[data-stock]')) {
+      ledger.stock[stockKey({i,colour,size:input.dataset.stock})]=input.valueAsNumber
+    }
+    persistLedger()
+    $('#stock-message').textContent=word('تم حفظ المخزون على هذا الجهاز.','Stock saved on this device.')
+    storefront()
+  }
+})
 sheet.addEventListener('input',event=>{
-  if(event.target.type==='search') { page().query=event.target.value; renderResults() }
-  if(event.target.name==='delivery') $('.bill-total .price').textContent='$'+(subtotal()+Number(event.target.value))
+  const input=event.target
+  if(input.type==='search') { page().query=input.value; renderResults() }
+  if(input.dataset.field) {
+    input.removeAttribute('aria-invalid')
+    input.parentElement.querySelector('.field-error')?.remove()
+    $('#checkout-error').textContent=''
+  }
+  if(input.name==='delivery') {
+    $('#address').hidden=input.value==='0'
+    $('#checkout-totals').innerHTML=totals(billFor(bag,Number(input.value),coupon))
+  }
+})
+sheet.addEventListener('change',event=>{
+  const field=event.target
+  const key=field.dataset.choice
+  if(key==='stock-product') selectStock(Number(field.value))
+  if(['theme','fit','sort'].includes(key)) {
+    page()[key]=field.value
+    renderResults()
+  }
 })
 translate()
 document.addEventListener('click',event=>{
@@ -251,18 +410,50 @@ document.addEventListener('click',event=>{
   if(!button) return
   switch(button.dataset.do) {
     case 'lang': lang=inArabic()?'en':'ar'; save('language',lang); translate(); break
+    case 'top':
+    case 'discover': {
+      const destination=button.dataset.do==='top' ? $('.store') : $('#boutique')
+      destination.scrollIntoView({behavior:reduceMotion.matches?'instant':'smooth'})
+      destination.querySelector('button')?.focus({preventScroll:true})
+      break
+    }
+    case 'menu':
+    case 'orders':
+    case 'help':
+    case 'about': show(button.dataset.do); break
+    case 'admin': show('admin',{tab:'orders',i:0,colour:Object.keys(collection[0].photos)[0]});break
+    case 'admin-tab': page().tab=button.dataset.tab;render();break
+    case 'stock-colour':page().colour=button.dataset.colour;render();break
+    case 'order': {
+      const order=ledger.orders.find(o=>o.id===Number(button.dataset.id))
+      if(order) show('order',{order,manage:!!button.dataset.manage})
+      break
+    }
+    case 'repeat':repeatOrder();break
+    case 'advance':updateOrder();break
+    case 'cancel':
+      quick.className='guide'
+      quick.innerHTML=`<div class="top-line"><h2 id="quick-title">${word('إلغاء الطلب؟','Cancel order?')}</h2>${closeControl()}</div>
+        <p class="story">${word('سنلغي هذا الطلب التجريبي ونعيد القطع للمخزون.','This cancels the demo order and returns the pieces to stock.')}</p>
+        <button data-do="confirm-cancel" class="primary">${word('تأكيد الإلغاء','Confirm cancellation')}</button>`
+      quick.showModal()
+      break
+    case 'confirm-cancel':quick.close();updateOrder(true);break
+    case 'print':window.print();break
+    case 'copy-link':shareProduct();break
     case 'prev': rail.move(-1); break
     case 'next': rail.move(1); break
     case 'flip': rail.flip(); break
     case 'product': openProduct(current); break
     case 'close': (quick.open?quick:sheet).close(); break
     case 'return': backPage(); break
+    case 'collection': openGallery('all',button.dataset.theme);break
+    case 'recent':
     case 'all':
     case 'search':
     case 'saved': {
       const {do:key}=button.dataset
-      if(key==='all' && sheet.open) stack.length=0
-      show(key==='saved'?'saved':'all',{filter:'all',query:''})
+      openGallery(key==='search'?'all':key)
       if(key==='search') sheet.querySelector('input').focus()
       break
     }
@@ -275,10 +466,8 @@ document.addEventListener('click',event=>{
       break
     }
     case 'reset':
-      $('.search-field input').value=page().query=''
-      page().filter='all'
-      updatePressed('filter','all')
-      renderResults()
+      Object.assign(page(),{query:'',filter:'all',theme:'all',fit:'all',sort:'featured'})
+      render()
       $('.search-field input').focus()
       break
     case 'filter':
@@ -300,6 +489,7 @@ document.addEventListener('click',event=>{
     case 'size':
       page().size=button.dataset.size
       updatePressed('size',page().size)
+      $('#availability').textContent=stockMessage(page().i,page().colour,page().size)
       $('#issue').textContent=''
       break
     case 'guide':
@@ -318,13 +508,25 @@ document.addEventListener('click',event=>{
       const row=bag[Number(button.dataset.index)]
       const back=!!collection[row.i].back
       rail.select(row.i,row.colour,back)
-      openProduct({...row,back})
+      openProduct({...row,back,edit:Number(button.dataset.index)})
       break
     }
     case 'more':
     case 'less':
     case 'remove': changeLine(Number(button.dataset.index),button.dataset.do); break
     case 'checkout': show('checkout'); break
-    case 'confirm': confirmDemo(); break
+    case 'uncoupon':coupon=false;persistBag();render();$('#coupon-input').focus();break
   }
 })
+
+function openSharedDesign() {
+  const params=new URLSearchParams(location.search)
+  const i=collection.findIndex(item=>item.id===params.get('design'))
+  if(i<0) return
+  const {photos,back}=collection[i]
+  const selected=params.get('colour')
+  const colour=Object.hasOwn(photos,selected)?selected:Object.keys(photos)[0]
+  rail.select(i,colour,!!back)
+  openProduct({i,colour,back:!!back})
+}
+openSharedDesign()

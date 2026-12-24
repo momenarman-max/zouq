@@ -520,14 +520,14 @@ body:has(.view-preview[open]:not(.leaving)) .hanger:not(.current) {
 .enlarge > button { margin: 16px auto 0; text-decoration: underline; text-underline-offset: 6px; }
 
 /* Local shopping bag and simulated checkout */
-.view-bag, .view-checkout, .view-done {
+.view-bag, .view-done {
   margin: 0; margin-inline-start: auto;
   width: min(100%,500px); height: 100dvh;
   padding: 12px clamp(20px,3vi,36px) max(20px,env(safe-area-inset-bottom));
 }
-:is(.view-bag,.view-checkout,.view-done)[open] { display: flex; flex-direction: column; }
-:is(.view-bag,.view-checkout) .top-line { border-bottom: 1px solid var(--color-rule); }
-.lines,.checkout { flex: 1 0 auto; margin-bottom: 24px; }
+:is(.view-bag,.view-done)[open] { display: flex; flex-direction: column; }
+.view-bag .top-line { border-bottom: 1px solid var(--color-rule); }
+.lines { flex: 1 0 auto; margin-bottom: 24px; }
 .bag-line { display: flex; gap: 16px; padding-block: 24px; border-block-end: 1px solid var(--color-rule); align-items: center; }
 .thumb { width: 29%; background: var(--color-paper-2); align-self: stretch; min-height: 124px; }
 .thumb .tee { width: 92%; filter: drop-shadow(1px 4px 3px var(--shadow-rail)); }
@@ -543,15 +543,7 @@ body:has(.view-preview[open]:not(.leaving)) .hanger:not(.current) {
 .bill-total { font-size: 1.2rem; margin-bottom: 24px; }
 .bill button { width: 100%; }
 .bill .text-link { margin-top: 4px; }
-.checkout > p { color: var(--color-muted); margin: 24px 0 12px; line-height: 1.8; }
 .summary-row { padding-block: 16px; border-block-end: 1px solid var(--color-rule); }
-.checkout fieldset { border: 0; margin: 32px 0 16px; padding: 0; }
-.checkout legend { font-weight: 600; margin-bottom: 12px; padding: 0; }
-.checkout label { cursor: pointer; display: flex; gap: 12px; padding: 16px; align-items: center; border: 1px solid var(--color-rule); border-radius: var(--radius); margin-bottom: 8px; }
-.checkout label:has(:checked) { border-color: var(--color-ink); }
-.checkout input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-ink); }
-.checkout label > :last-child { margin-inline-start: auto; font-size: .94rem; }
-.pay { font-size: .94rem; color: var(--color-muted); }
 .confirmation { padding-bottom: 100px; }
 .confirmation strong { display: block; margin-bottom: 28px; }
 

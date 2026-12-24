@@ -21,8 +21,8 @@ function emptyState(symbol, title, body) {
     <button class="primary" data-do="all">${word('تصفّح المجموعة','Browse collection')}</button></div>`
 }
 function galleryPage() {
-  const saved = page().type==='saved'
-  const heading = saved ? text('saved') : text('all')
+  const saved = page().type!=='all'
+  const heading = text(page().type)
   return `<div class="gallery container">
     ${topLine(heading,true)}
     ${saved ? '' : `<div class="filter-bar">
@@ -30,30 +30,15 @@ function galleryPage() {
         ${['all','black','white'].map(key=>`<button data-do="filter" data-key="${key}" aria-pressed="${page().filter===key}">${key==='all'?word('الكل','All'):text(key)}</button>`).join('')}
       </div>
       <label class="search-field">${icon('search')}<input dir="auto" type="search" maxlength="64" aria-label="${text('search')}" placeholder="${word('ابحث عن تصميم','Search designs')}"></label>
-    </div>`}
+    </div>${catalogControls()}`}
     <div id="results"></div></div>`
 }
 function renderResults() {
-  const {type,filter,query} = page()
-  const saved = type==='saved'
-  const normal = str => str.toLowerCase().normalize('NFD').replace(/[\u0640\u064B-\u065F]/g,'').replace(/[أإآ]/g,'ا').trim()
-  const cards = collection.map((item,i)=>{
-    if(saved && !favourites.includes(i)) return ''
-    if(filter!=='all' && !item.photos[filter]) return ''
-    const haystack = normal([item.ar[0],item.en[0],item.id,...Object.keys(item.photos).flatMap(color=>copy[color])].join(' '))
-    if(!normal(query).split(/\s+/).every(w=>haystack.includes(w))) return ''
-    const shade = filter==='all' ? Object.keys(item.photos)[0] : filter
-    return `<article class="gallery-card">
-      <button class="item-link" data-do="item" data-index="${i}" data-colour="${shade}">
-        <span class="tile-photo">${shirt(item.photos[shade],item.back)}</span>
-        <span class="caption"><strong>${item[lang][0]}</strong>${price(item.price)}</span>
-        <span class="colour-list">${Object.keys(item.photos).map(text).join(' / ')}</span>
-      </button>${heart(i)}
-    </article>`
-  }).join('')
+  const cards = matchingCards()
   let content
   if (cards) content = `<div class="grid">${cards}</div>`
-  else if (saved) content = emptyState('heart',word('المفضلة فارغة','No favourites yet'),word('اضغط على القلب بجانب أي تصميم لحفظه هنا.','Tap the heart on a design to save it here.'))
+  else if (page().type==='recent') content=emptyState('grid',text('recent'),word('القطع التي تشاهدها ستظهر هنا.','Your recently viewed designs will appear here.'))
+  else if (page().type==='saved') content = emptyState('heart',word('المفضلة فارغة','No favourites yet'),word('اضغط على القلب بجانب أي تصميم لحفظه هنا.','Tap the heart on a design to save it here.'))
   else content = `<div class="empty-state" role="status"><h3>${word('ما لقينا قطع مطابقة','No matching designs')}</h3><button class="primary" data-do="reset">${word('إظهار كل القطع','Show all designs')}</button></div>`
   $('#results').innerHTML=content
 }
@@ -95,7 +80,7 @@ function previewPage() {
     </div>`
 }
 function productPage() {
-  const {i,colour,size} = page()
+  const {i,colour,size,edit} = page()
   const product = collection[i]
   const [title,,detail] = product[lang]
   const backLabel = stack.length>1 ? word('رجوع','Back') : word('العودة للخزانة','Back to rail')
@@ -116,10 +101,16 @@ function productPage() {
         </div>
         <div class="size-row"><span>${word('المقاس','Size')}</span><button class="size-guide" data-do="guide">${icon('ruler')}${word('دليل المقاسات','Size guide')}</button></div>
         <div class="sizes" dir="ltr" role="group" aria-label="${word('المقاس','Size')}">
-          ${sizes.map(s=>`<button data-do="size" data-size="${s}" aria-pressed="${s===size}">${s}</button>`).join('')}
+          ${sizeButtons(i,colour,size)}
         </div>
+        <p id="availability" aria-live="polite">${stockMessage(i,colour,size)}</p>
         <p class="error" id="issue" role="alert"></p>
-        <div class="buy">${heart(i)}<button class="primary" data-do="add">${icon('bag')}${word('أضف للحقيبة','Add to bag')}</button></div>
+        <div class="buy">${heart(i)}<button class="primary" data-do="add">${icon('bag')}${edit===undefined?word('أضف للحقيبة','Add to bag'):word('حفظ التعديل','Update bag')}</button></div>
+        <div class="product-links">
+          <button class="text-link" data-do="copy-link">${icon('link')}${word('نسخ رابط القطعة','Copy product link')}</button>
+          <button class="text-link" data-do="help">${word('العناية والتوصيل','Care and delivery')}</button>
+        </div>
+        <p id="copy-status" role="status"></p>
         <p class="demo-note">${word('متجر تجريبي. الأسعار والمقاسات للعرض فقط.','Demo store. Prices and sizes are illustrative.')}</p>
       </div>
     </div>`
@@ -141,57 +132,12 @@ function closeUp(original) {
       ${original ? `<img src="${photoURL(number)}" alt="${product[lang][0]}">` : shirt(number,back)}
     </div><button class="text-link" data-do="original" aria-pressed="${original}">${original ? word('عرض جهة واحدة','Single view') : word('الأمام والخلف معًا','View both sides')}</button>`
 }
-function bagPage() {
-  const content = !bag.length
-    ? emptyState('bag',word('حقيبتك فارغة','Your bag is empty'),word('اختر تصميمًا ومقاسًا لإضافته هنا.','Choose a design and a size to add it here.'))
-    : `<div class="lines">${bag.map(({i,colour,size,qty},j)=>{
-      const product=collection[i]
-      return `<article class="bag-line">
-        <button class="thumb" data-do="reopen" data-index="${j}" aria-label="${product[lang][0]}">${shirt(product.photos[colour],product.back)}</button>
-        <div class="line-body">
-          <div class="line-heading"><h3>${product[lang][0]}</h3>${price(product.price*qty)}</div>
-          <p>${text(colour)} / <bdi dir="ltr">${size}</bdi></p>
-          <div class="line-tools">
-            <div class="quantities" dir="ltr">
-              ${action('less','minus',word('تقليل الكمية','Reduce quantity'),`data-index="${j}" ${qty<=1?'disabled':''}`)}
-              <bdi>${qty}</bdi>
-              ${action('more','plus',word('زيادة الكمية','Increase quantity'),`data-index="${j}" ${qty>=10?'disabled':''}`)}
-            </div>
-            ${action('remove','bin',word('حذف القطعة','Remove item'),`data-index="${j}"`)}
-          </div>
-        </div>
-      </article>`
-    }).join('')}</div>
-    <div class="bill">
-      <div class="bill-total"><strong>${word('المجموع','Subtotal')}</strong>${price(subtotal())}</div>
-      <button class="primary" data-do="checkout">${word('متابعة الطلب التجريبي','Demo checkout')}</button>
-      <button class="text-link" data-do="close">${word('متابعة التسوّق','Continue shopping')}</button>
-    </div>`
-  return `${topLine(text('bag'))}${content}`
+function sizeButtons(i,colour,selected) {
+  return sizes.map(s=>`<button data-do="size" data-size="${s}" aria-pressed="${s===selected}" ${available({i,colour,size:s})?'':'disabled'}>${s}</button>`).join('')
 }
-function checkoutPage() {
-  return `${topLine(word('مراجعة الطلب','Review order'))}
-    <div class="checkout">
-      <p>${word('هذا طلب تجريبي. لن تدفع أي مبلغ ولن تُشحن القطع.','This is a demo. No payment will be taken and no items will ship.')}</p>
-      ${bag.map(({i,qty,colour,size})=>`<div class="summary-row"><div>${collection[i][lang][0]}<p>${text(colour)} / <bdi dir="ltr">${size} × ${qty}</bdi></p></div>${price(collection[i].price*qty)}</div>`).join('')}
-      <fieldset><legend>${word('طريقة الاستلام','Delivery')}</legend>
-        <label><input type="radio" name="delivery" value="0" checked>${word('استلام من المتجر','Store pickup')}<span>${word('مجانًا','Free')}</span></label>
-        <label><input type="radio" name="delivery" value="5">${word('توصيل للمنزل','Home delivery')}<span>${price(5)}</span></label>
-      </fieldset>
-      <div class="pay">${word('الدفع عند الاستلام','Payment on delivery')}</div>
-    </div>
-    <div class="bill">
-      <div class="bill-total"><strong>${word('الإجمالي','Total')}</strong>${price(subtotal())}</div>
-      <button class="primary" data-do="confirm">${word('تأكيد الطلب التجريبي','Confirm demo order')}</button>
-    </div>`
-}
-function donePage() {
-  return `<div class="top-line">${closeControl()}</div>
-    <div class="empty-state confirmation">
-      ${icon('check')}
-      <h2 id="sheet-title">${word('اكتمل الطلب التجريبي','Demo order complete')}</h2>
-      <p>${word('تمت المحاكاة فقط. لم نخصم أي مبلغ أو نرسل طلبًا للمتجر.','That was a simulation. There was no charge and no order was sent to the store.')}</p>
-      <strong>${word('المجموع','Total')} ${price(page().total)}</strong>
-      <button class="primary" data-do="close">${word('العودة للخزانة','Back to the rail')}</button>
-    </div>`
+function stockMessage(i,colour,size) {
+  if(!optionAvailable(i,colour,size)) return word('نفد هذا الخيار. جرّب لونًا أو مقاسًا آخر.','Sold out. Try a different colour or size.')
+  if (!size) return word('اختر مقاسك لمعرفة الكمية المتوفرة.','Select a size to check stock.')
+  const n=available({i,colour,size})
+  return word(`الكمية المتوفرة من هذا المقاس (${n})`,`${n} in stock in this size`)
 }

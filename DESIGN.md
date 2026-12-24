@@ -106,9 +106,9 @@ Round primary actions, filters and face controls into pills. Use circles for arr
 ## Components
 
 - **Rail** — `src/rail.js` coordinates dragging, arrows and position markers. Reverse navigation with the page direction. Keep the shirt geometry in `src/garments.js` independent of language.
-- **Collection** — Pair search and colour filters with photo tiles. Give each favourite button its own pressed state.
+- **Collection** — Pair bilingual search with colour, collection, available size and price sorting. Use the supplied prints in both the editorial panels and product tiles.
 - **Inspection** — `src/views.js` groups zoom, front and back, swatches and six sizes. Show the selected swatch with a ring. Keep size labels and prices left to right.
-- **Bag** — Use the same end drawer for the bag, demo delivery and confirmation. Keep the simulation explicit.
+- **Bag and orders** — Keep the bag, tracking and management in end drawers. Checkout places the form and summary side by side on desktop and stacks them on mobile. Keep the simulation explicit.
 
 ## Do's and Don'ts
 
