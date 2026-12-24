@@ -9,7 +9,7 @@ const copy = {
   bag: ['حقيبة التسوّق','Shopping bag'],
   prev: ['القطعة السابقة','Previous design'],
   next: ['القطعة التالية','Next design'],
-  drag: ['اسحب للتصفّح','Drag to browse'],
+  drag: ['مرّر المؤشّر أو اسحب','Hover or drag to browse'],
   inspect: ['عرض القطعة','View details'],
   flipBack: ['عرض الخلف','View back'],
   flipFront: ['عرض الأمام','View front'],

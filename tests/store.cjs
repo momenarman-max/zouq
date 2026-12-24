@@ -35,6 +35,25 @@ async function exercise(browser) {
   await page.evaluate(()=>document.fonts.ready)
   await layout()
   assert.equal(await value('h1'),'غروب النخيل')
+  const shirt = i => page.locator('.hanger[data-index="'+i+'"]')
+  const width = async i => (await shirt(i).locator('.pivot').boundingBox()).width
+  const sideWidth = await width(3)
+  const side = await shirt(3).boundingBox()
+  const x = side.x + side.width/2, y = side.y + side.height/2
+  await page.mouse.move(x,y)
+  assert.equal(await value('#position'),'04')
+  await layout()
+  assert.ok(await width(3)>sideWidth*2)
+  assert.ok(await width(0)<await width(3)/2)
+  assert.equal(await page.locator('dialog[open]').count(),0)
+  // Click at the same coordinates. The shirt should still be under the mouse.
+  await page.mouse.click(x,y)
+  assert.equal(await value('#sheet-title'),'راحة البال')
+  await press('Escape')
+  await shirt(8).hover()
+  assert.equal(await value('#position'),'09')
+  await shirt(0).hover()
+  assert.equal(await value('#position'),'01')
   await press('ArrowLeft')
   assert.equal(await value('#position'),'02')
   await press('ArrowRight')
@@ -47,6 +66,7 @@ async function exercise(browser) {
   await click('.next')
   assert.equal(await value('h1'),'The Great Wave')
   await click('.prev')
+  await layout()
 
   await page.mouse.move(625,320)
   await page.mouse.down()
@@ -126,9 +146,42 @@ async function exercise(browser) {
     await layout()
   }
   assert.deepEqual(errors,[])
-  console.log(engine,'passed. Navigation, dragging, 2 languages, photos, sizes, favourites, quantity, checkout, persistence, 9 viewport sizes.')
+  console.log(engine,'passed. Hover, navigation, dragging, 2 languages, photos, sizes, favourites, quantity, checkout, persistence, 9 viewport sizes.')
+}
+
+async function touchRail(browser) {
+  const page = await browser.newPage({viewport:{width:390,height:844}, isMobile:true, hasTouch:true})
+  const session = await page.context().newCDPSession(page)
+  const touch = (type,x)=>session.send('Input.dispatchTouchEvent',{
+    type, touchPoints:x===undefined ? [] : [{x,y:310}]
+  })
+  async function swipe(start,end,expected,cancel=false) {
+    await touch('touchStart',start)
+    await touch('touchMove',(start+end)/2)
+    await touch('touchMove',end)
+    await touch(cancel?'touchCancel':'touchEnd')
+    await page.waitForFunction(index=>{
+      const shirt = document.querySelector('.hanger.current')
+      const rect = shirt.getBoundingClientRect()
+      return Number(shirt.dataset.index)===index &&
+        Math.abs(rect.x+rect.width/2-innerWidth/2)<1 && rect.width>innerWidth/2
+    },expected,{timeout:4000})
+    assert.equal(await page.locator('dialog[open]').count(),0)
+  }
+  await page.goto(url)
+  await page.evaluate(()=>document.fonts.ready)
+  await swipe(50,340,1)
+  await swipe(255,145,0)
+  await swipe(170,250,0,true)
+  await page.locator('#language').tap()
+  await swipe(260,130,1)
+  assert.equal(await page.locator('h1').textContent(),'The Great Wave')
+  console.log('Touch passed. Long swipe, reverse, cancellation, RTL and LTR.')
 }
 ;(async()=>{
   const browser=await playwright[engine].launch()
-  try { await exercise(browser) } finally { await browser.close() }
+  try {
+    await exercise(browser)
+    if (engine==='chromium') await touchRail(browser)
+  } finally { await browser.close() }
 })().catch(err=>{console.error(err);process.exitCode=1})
