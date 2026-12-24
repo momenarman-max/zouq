@@ -19,6 +19,10 @@
 - يمكن تشغيل معاينة محلية باستخدام `node serve.cjs` ثم فتح [المتجر](http://127.0.0.1:4173/). الموقع لا يحتاج إلى خطوة بناء.
 - للاختبار الاختياري في بيئة Node مع Playwright ومتصفّح Chromium، شغّل `node tests/store.cjs`. يمكن تمرير عنوان المعاينة بعد الأمر أو ضبط متغير البيئة `ENGINE` على `firefox` أو `webkit` مع تثبيت المتصفح المقصود.
 
+## النشر على Vercel
+
+مشروع `zouq` مرتبط بفرع `main` في [مستودع GitHub](https://github.com/momenarman-max/zouq). عند رفع تغييرات إلى الفرع، يشغّل Vercel الأمر `node build.cjs` ويقدّم ملفات الموقع من مجلد `dist`. تبقى الاختبارات وأدوات المعاينة وملفات الإعداد المحلية خارج النسخة المنشورة.
+
 ## English
 
 Open `index.html` after extracting the archive. Choose EN in the header. The shop works offline and the checkout is simulated. No payment or real order is processed. Locally hosted font licences are in `assets/fonts`.

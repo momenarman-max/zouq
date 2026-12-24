@@ -1,4 +1,4 @@
-.vercel/
+.vercel
 .hallmark/
 .impeccable/
 .check/
@@ -7,7 +7,6 @@ node_modules/
 dist/
 *.zip
 *.log
-.env
-.env.*
+.env*
 .DS_Store
 Thumbs.db
