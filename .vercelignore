@@ -1,0 +1,10 @@
+.hallmark/
+.impeccable/
+.check/
+src/graphify-out/
+tests/
+*.md
+*.zip
+serve.cjs
+dist/
+.env*

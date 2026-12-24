@@ -1,0 +1,13 @@
+.vercel/
+.hallmark/
+.impeccable/
+.check/
+src/graphify-out/
+node_modules/
+dist/
+*.zip
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db

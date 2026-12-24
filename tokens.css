@@ -1,0 +1,62 @@
+@font-face {
+  font-family: "Readex";
+  src: url("assets/fonts/readex-pro.woff2") format("woff2");
+  font-weight: 160 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("assets/fonts/outfit-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("assets/fonts/outfit-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Outfit";
+  src: url("assets/fonts/outfit-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+:root {
+  --font-body: "Outfit", "Readex", sans-serif;
+  --font-display: var(--font-body);
+  --font-english: "Outfit", sans-serif;
+  --space-3xl: 88px;
+  --text-md: 1rem;
+  --container: 1680px;
+  --gutter: clamp(24px, 4.3vi, 76px);
+  --gap-columns: 24px;
+  --ease-out: cubic-bezier(.2,.8,.24,1);
+  --dur-micro: 140ms;
+  --dur-short: 240ms;
+  --dur-long: 480ms;
+  --color-paper: oklch(97.8% .004 85);
+  --color-paper-2: oklch(95.4% .005 85);
+  --color-paper-3: oklch(92.2% .006 85);
+  --color-light: oklch(99.6% .002 85);
+  --color-ink: oklch(19% .003 82);
+  --color-ink-2: oklch(31% .003 82);
+  --color-muted: oklch(46% .005 82);
+  --color-rule: oklch(85% .006 82);
+  --color-edge: oklch(76% .007 82);
+  --color-accent: var(--color-ink);
+  --color-accent-ink: var(--color-light);
+  --color-focus: oklch(51% .13 47);
+  --color-error: oklch(46% .15 32);
+  --color-scrim: rgb(26 24 19 / .30);
+  --shadow-tee: rgb(46 36 20 / .20);
+  --shadow-side: rgb(42 35 21 / .17);
+  --shadow-rail: rgb(35 31 28 / .14);
+  --black-tee: #1a1918;
+  --white-tee: #fcfbf9;
+  --rail: linear-gradient(to bottom,#8f8f8e 0%,#e9e9e6 19%,#fdfdfa 37%,#b5b4b1 48%,#858581 66%,#9b9b97 81%,#d0d0cd 100%);
+  --end: linear-gradient(to right,#898883,#dbdad8 23%,#f4f4f0 41%,#8b8a85 78%,#c8c7c3);
+  --tag: #201f1d;
+  --radius-pill: 1000px;
+  --radius: 8px;
+}

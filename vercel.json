@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node build.cjs",
+  "outputDirectory": "dist"
+}
