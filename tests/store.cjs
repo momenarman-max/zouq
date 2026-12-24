@@ -6,6 +6,26 @@ const playwright = require('playwright')
 const url = process.argv[2] || pathToFileURL(resolve(__dirname, '../index.html')).href
 const engine = process.env.ENGINE || 'chromium'
 
+async function verifyPreview(page) {
+  await page.waitForSelector('#sheet.view-preview[open] .solo')
+  await page.evaluate(async()=>{
+    await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))
+  })
+  const frame = await page.evaluate(()=>{
+    const picture = document.querySelector('.view-preview .solo').getBoundingClientRect()
+    const neighbours = [...document.querySelectorAll('.hanger:not([hidden],.current)')]
+    const details = document.querySelector('.preview-details').getBoundingClientRect()
+    return {
+      centred:Math.abs(picture.left+picture.width/2-innerWidth/2)<2,
+      larger:picture.height>document.querySelector('.stage').clientHeight*1.15,
+      fits:picture.top>=0 && picture.bottom<innerHeight && details.bottom<=innerHeight+1,
+      blurred:neighbours.length>=2 && neighbours.every(n=>getComputedStyle(n).filter.includes('blur(')),
+      sharp:getComputedStyle(document.querySelector('.solo')).filter==='none'
+    }
+  })
+  assert.deepEqual(frame,{centred:true,larger:true,fits:true,blurred:true,sharp:true})
+}
+
 async function exercise(browser) {
   const page = await browser.newPage({viewport:{width:1280,height:800}, reducedMotion:'reduce'})
   const errors = []
@@ -49,6 +69,10 @@ async function exercise(browser) {
   // Click at the same coordinates. The shirt should still be under the mouse.
   await page.mouse.click(x,y)
   assert.equal(await value('#sheet-title'),'راحة البال')
+  await verifyPreview(page)
+  await tap('enlarge')
+  await page.waitForSelector('#quick.enlarge[open]')
+  await press('Escape')
   await press('Escape')
   await shirt(8).hover()
   assert.equal(await value('#position'),'09')
@@ -79,6 +103,13 @@ async function exercise(browser) {
   await layout()
   await click('.hanger.current')
   assert.equal(await value('#sheet-title'),'Stay Soft, Stay Strong')
+  await verifyPreview(page)
+  await click('#sheet [data-side=back]')
+  await tap('product')
+  assert.equal(await page.locator('#sheet [data-side=back]').getAttribute('aria-pressed'),'true')
+  await click('#sheet [data-side=front]')
+  await tap('return')
+  assert.equal(await page.locator('.view-preview [data-side=front]').getAttribute('aria-pressed'),'true')
   await press('Escape')
   await click('.step:first-child')
   await click('.product-open')
@@ -146,7 +177,7 @@ async function exercise(browser) {
     await layout()
   }
   assert.deepEqual(errors,[])
-  console.log(engine,'passed. Hover, navigation, dragging, 2 languages, photos, sizes, favourites, quantity, checkout, persistence, 9 viewport sizes.')
+  console.log(engine,'passed. Hover, centred preview, blur, dragging, 2 languages, photos, sizes, favourites, quantity, checkout, persistence, 9 viewport sizes.')
 }
 
 async function touchRail(browser) {
@@ -170,6 +201,18 @@ async function touchRail(browser) {
   }
   await page.goto(url)
   await page.evaluate(()=>document.fonts.ready)
+  await page.locator('.hanger[data-index="1"]').tap()
+  await verifyPreview(page)
+  assert.equal(await page.locator('#sheet-title').textContent(),'الموجة الكبيرة')
+  await page.locator('.colour-tag.black').tap()
+  assert.equal(await page.locator('.colour-tag.black').getAttribute('aria-pressed'),'true')
+  await page.setViewportSize({width:844,height:390})
+  await verifyPreview(page)
+  await page.setViewportSize({width:390,height:844})
+  await verifyPreview(page)
+  await page.touchscreen.tap(18,400)
+  await page.waitForSelector('#sheet',{state:'hidden',timeout:3000})
+  await swipe(260,120,0)
   await swipe(50,340,1)
   await swipe(255,145,0)
   await swipe(170,250,0,true)

@@ -57,11 +57,47 @@ function renderResults() {
   else content = `<div class="empty-state" role="status"><h3>${word('ما لقينا قطع مطابقة','No matching designs')}</h3><button class="primary" data-do="reset">${word('إظهار كل القطع','Show all designs')}</button></div>`
   $('#results').innerHTML=content
 }
+function hangingShirt() {
+  const {i,colour,back,type} = page()
+  const photo = collection[i].photos[colour]
+  return `<button class="solo" data-do="enlarge" aria-label="${word('تكبير الصورة','Zoom image')} ${label(i,colour,back)}">
+    <svg class="wood" aria-hidden="true" viewBox="0 0 760 190"><use href="#wood" width="760" height="190"/></svg>
+    <svg class="hook" aria-hidden="true" viewBox="0 0 760 190"><use href="#metal" width="760" height="190" overflow="visible"/></svg>
+    <span id="picture" class="fabric ${back?'show-back':''}">${bothSides(photo)}</span>
+    ${type==='preview' ? '' : `<span class="swing-tag" aria-hidden="true"><svg viewBox="0 0 160 48" preserveAspectRatio="none"><path d="M158 46 Q130 10 7 5 Q-2 4 4 1 Q126 4 158 46Z"/></svg><img src="assets/zouq.svg" alt=""><span class="barcode"></span></span>
+    ${icon('zoom')}`}
+  </button>`
+}
+function faceControl() {
+  return `<div class="face-control" role="group" aria-label="${word('جهة العرض','View side')}">
+    ${['front','back'].map((side,n)=>`<button data-do="side" data-side="${side}" aria-pressed="${!!n===page().back}">${text(side)}</button>`).join('')}
+  </div>`
+}
+function previewPage() {
+  const {i,colour} = page()
+  const product = collection[i]
+  const tags = Object.keys(product.photos).map(c=>`<button class="colour-tag ${c}" data-do="colour" data-colour="${c}"
+    aria-label="${text(c)}" title="${text(c)}" aria-pressed="${c===colour}">
+    <img src="assets/zouq.svg" alt="">${icon('check')}
+  </button>`).join('')
+  return `<div class="preview-tools">
+      ${action('return','arrow',word('العودة للخزانة','Back to rail'))}
+      ${heart(i)}
+    </div>
+    <div class="preview-centre">
+      ${hangingShirt()}
+      <div class="colour-tags" role="group" aria-label="${word('اللون','Colour')}">${tags}</div>
+      <div class="preview-caption">
+        <h2 id="sheet-title">${product[lang][0]}</h2>
+        ${faceControl()}
+        <button class="text-link preview-details" data-do="product">${word('المقاسات والتفاصيل','Sizes and details')} ${icon('arrow')}</button>
+      </div>
+    </div>`
+}
 function productPage() {
-  const {i,colour,back,size} = page()
+  const {i,colour,size} = page()
   const product = collection[i]
   const [title,,detail] = product[lang]
-  const photo = product.photos[colour]
   const backLabel = stack.length>1 ? word('رجوع','Back') : word('العودة للخزانة','Back to rail')
   return `<div class="product-header container">
     <button class="text-link" data-do="return" aria-label="${backLabel}">${icon('arrow')}<span>${backLabel}</span></button>
@@ -69,16 +105,8 @@ function productPage() {
     ${action('bag','bag',text('bag'))}</div>
     <div class="product">
       <div class="photo-zone">
-        <button class="solo" data-do="enlarge" aria-label="${word('تكبير الصورة','Zoom image')} ${label(i,colour,back)}">
-          <svg class="wood" aria-hidden="true" viewBox="0 0 760 190"><use href="#wood" width="760" height="190"/></svg>
-          <svg class="hook" aria-hidden="true" viewBox="0 0 760 190"><use href="#metal" width="760" height="190" overflow="visible"/></svg>
-          <span id="picture" class="fabric ${back?'show-back':''}">${bothSides(photo)}</span>
-          <span class="swing-tag" aria-hidden="true"><svg viewBox="0 0 160 48" preserveAspectRatio="none"><path d="M158 46 Q130 10 7 5 Q-2 4 4 1 Q126 4 158 46Z"/></svg><img src="assets/zouq.svg" alt=""><span class="barcode"></span></span>
-          ${icon('zoom')}
-        </button>
-        <div class="face-control" role="group" aria-label="${word('جهة العرض','View side')}">
-          ${['front','back'].map((side,n)=>`<button data-do="side" data-side="${side}" aria-pressed="${!!n===back}">${text(side)}</button>`).join('')}
-        </div>
+        ${hangingShirt()}
+        ${faceControl()}
       </div>
       <div class="info">
         <div class="product-title"><h2 id="sheet-title">${title}</h2>${price(product.price)}</div>

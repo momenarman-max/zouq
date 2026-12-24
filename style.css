@@ -94,7 +94,7 @@ h1, h2, h3, strong, b { font-weight: 600; }
   background: transparent;
   padding: 0;
   touch-action: pan-y pinch-zoom;
-  transition: opacity var(--dur-short) ease;
+  transition: opacity var(--dur-short) ease, filter .4s ease, translate .5s var(--ease-out);
   border-radius: 4px;
   pointer-events: auto;
 }
@@ -273,7 +273,7 @@ dialog::backdrop { background: var(--color-scrim); backdrop-filter: blur(6px); }
 dialog[open] { animation: appear var(--dur-short) var(--ease-out); }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes enter { from { transform: translateY(10px); opacity: .45; } to { transform: none; opacity: 1; } }
-.view-all, .view-saved, .view-product { width: 100%; height: 100dvh; margin: 0; }
+.view-all, .view-saved, .view-product, .view-preview { width: 100%; height: 100dvh; margin: 0; }
 .gallery { padding-block: 24px 64px; }
 .top-line, .filter-bar, .filter-buttons, .search-field, .caption, .product-header, .product-title,
 .palette, .size-row, .buy, .line-heading, .line-tools, .bill-total, .summary-row {
@@ -308,8 +308,123 @@ button[data-do="like"][aria-pressed="true"] .icon { fill: currentColor; }
 .empty-state p { color: var(--color-muted); line-height: 1.8; margin-block: 8px 28px; }
 .empty-state .primary { margin-inline: auto; }
 
-/* Focused view. The original rail remains behind the shirt. */
-body:has(.view-product[open]) .store :is(.mast,.intro,.desk,.nav-arrow,.pole,.current) { visibility: hidden; }
+/* When a shirt leaves the rail, the other hangers stay behind it. */
+body:has(:is(.view-product,.view-preview)[open]) .store :is(.mast,.intro,.desk,.nav-arrow,.pole,.current) { visibility: hidden; }
+:root {
+  --preview-size: min(56dvh,54vi,720px);
+  --preview-height: calc(var(--preview-size)*1.145);
+  --caption-space: 176px;
+  --preview-centre: clamp(20px + var(--preview-height)/2, 47dvh, 100dvh - var(--preview-height)/2 - var(--caption-space));
+}
+body:has(.view-preview[open]:not(.leaving)) .hanger:not(.current) {
+  translate: calc(var(--rear-x,var(--offset)) - var(--offset)) calc(var(--preview-centre) - var(--rail-centre));
+  filter: blur(clamp(6px,.8vi,14px)) brightness(.82) opacity(.48);
+}
+.view-preview[open], .view-preview::backdrop { background: transparent; backdrop-filter: none; animation: none; }
+.view-preview { overflow-x: clip; overflow-y: auto; }
+.preview-tools {
+  position: absolute;
+  inset: max(24px,env(safe-area-inset-top)) var(--pad) auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.preview-tools button { border: 1px solid var(--color-edge); pointer-events: auto; }
+.preview-centre {
+  --size: var(--preview-size);
+  --neck: calc(var(--size)*.145);
+  position: absolute;
+  top: var(--preview-centre);
+  left: 50%;
+  translate: -50% -50%;
+  width: var(--size);
+  height: var(--preview-height);
+  pointer-events: none;
+}
+.preview-centre .solo { display: block; transition: none; }
+/* Transparent margins around the print belong to the backdrop. */
+.preview-centre .fabric:not(.show-back) .side:first-child .shade,
+.preview-centre .show-back .side:last-child .shade { pointer-events: all; }
+.preview-centre button:not(.solo) { pointer-events: auto; }
+.preview-caption {
+  position: absolute;
+  top: calc(100% + clamp(20px,3.2dvh,40px));
+  left: 50%;
+  translate: -50% 0;
+  width: min(620px,96vi);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: enter .36s .18s var(--ease-out) backwards;
+}
+.preview-caption h2 { font-size: clamp(1.45rem,3.5dvh,2.375rem); line-height: 1.32; }
+.preview-caption h2:lang(en) { font-weight: 650; letter-spacing: -.025em; }
+.preview-caption .face-control { margin-top: 12px; padding: 3px; border-color: var(--color-ink); }
+.preview-caption .face-control button { min-height: 38px; }
+.preview-details { margin-top: 4px; text-decoration: underline; text-underline-offset: 5px; }
+.preview-details .icon { width: 17px; height: 17px; }
+.preview-details:dir(rtl) .icon { transform: scaleX(-1); }
+.colour-tags {
+  position: absolute;
+  top: 18%;
+  left: 83%;
+  display: flex;
+  direction: ltr;
+  gap: 5px;
+  animation: enter .42s .22s var(--ease-out) backwards;
+}
+.colour-tag {
+  position: relative;
+  background: var(--tag);
+  color: var(--color-light);
+  width: clamp(34px,calc(var(--size)*.09),52px);
+  aspect-ratio: .53;
+  border-radius: 18% 18% 3px 3px;
+  box-shadow: 2px 4px 8px var(--shadow-tee);
+  transform-origin: 50% -38%;
+  animation: sway 1s .22s ease-in-out backwards;
+  transition: translate .25s var(--ease-out);
+}
+@keyframes sway {
+  0% { transform: rotate(13deg); }
+  40% { transform: rotate(-5deg); }
+  72% { transform: rotate(2deg); }
+  100% { transform: none; }
+}
+.colour-tag + .colour-tag { animation-delay: .28s; }
+.colour-tag.white { background: var(--color-light); color: var(--color-ink); }
+.colour-tag::before { content:''; position: absolute; left: 50%; bottom: 92%; height: 50%; width: 1px; background: var(--color-muted); }
+.colour-tag::after { content:''; position: absolute; top: 6%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: var(--color-muted); }
+.colour-tag img { width: 92%; transform: rotate(-90deg); }
+.colour-tag.black img { filter: invert(1); }
+.colour-tag .icon { position: absolute; width: 35%; height: 22%; bottom: 3%; stroke-width: 2.4; }
+.colour-tag[aria-pressed=false] .icon { visibility: hidden; }
+.colour-tag[aria-pressed=true] { translate: 0 8px; }
+.view-preview.leaving, .view-preview.leaving * { pointer-events: none; }
+.leaving :is(.preview-tools,.preview-caption,.colour-tags) { animation: appear .15s reverse forwards; }
+@media (max-width: 760px) {
+  :root { --preview-size: min(56dvh,82vi); }
+  .colour-tags { left: auto; right: -5%; top: 16%; gap: 4px; }
+  .preview-caption h2 { font-size: clamp(1.3rem,6vi,1.8rem); }
+}
+@media (max-height: 700px) {
+  :root { --caption-space: 148px; }
+  .preview-caption { top: calc(100% + 12px); }
+  .preview-caption .face-control { margin-top: 6px; }
+  .preview-details { margin-top: 0; }
+  .preview-tools { top: 14px; }
+}
+@media (max-height: 510px) and (min-width: 400px) {
+  :root { --caption-space: 96px; }
+  .preview-caption { top: calc(100% + 8px); flex-flow: row wrap; justify-content: center; gap: 4px 20px; }
+  .preview-caption h2 { width: 100%; font-size: 1.25rem; }
+  .preview-caption .face-control { margin-top: 0; }
+  .preview-caption .face-control button { width: 78px; }
+  .preview-details { font-size: .875rem; }
+}
+
+/* Sizes, story and shopping controls. */
 .view-product { background: transparent; }
 .view-product::backdrop {
   background: color-mix(in oklab,var(--color-paper) 85%,transparent);

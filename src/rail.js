@@ -51,6 +51,21 @@ function createRail({ name, onChange, onOpen, isRTL }) {
     half = size * (mobile ? .48 : .505)
     gap = (width * (mobile ? .474 : .407) - half) / sides
     draw()
+    if (document.querySelector('.view-preview[open]')) framePreview()
+  }
+  // Keep the other hangers in rail order, with space for the enlarged print.
+  function framePreview() {
+    const rect = stage.getBoundingClientRect()
+    track.style.setProperty('--rail-centre', rect.top + rect.height/2 + 'px')
+    const dir = isRTL() ? -1 : 1
+    const centre = active-openSlot
+    nodes.forEach(({button},i)=>{
+      const slot = wrapped(i-centre)
+      if (i===active || Math.abs(slot)>sides) return
+      const lane = slot + (slot<openSlot ? .5 : -.5)
+      const edge = sides===1 ? .44 : .42-(sides-.5-Math.abs(lane))*.09
+      button.style.setProperty('--rear-x',dir*Math.sign(lane)*width*edge+'px')
+    })
   }
   function draw(swing = 0, from = null, progress = 1) {
     const dir = isRTL() ? -1 : 1
@@ -197,8 +212,8 @@ function createRail({ name, onChange, onOpen, isRTL }) {
     const node = e.target.closest('.hanger')
     if (!node) return
     const i = Number(node.dataset.index)
-    if (i===active) onOpen()
-    else go(i)
+    if (i!==active) go(i)
+    onOpen()
   })
   document.addEventListener('keydown', e=>{
     if (document.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey) return
@@ -210,5 +225,5 @@ function createRail({ name, onChange, onOpen, isRTL }) {
   new ResizeObserver(measure).observe(stage)
   measure()
   refresh()
-  return { move:by=>go(active+by), flip, select, update(){refresh();draw()} }
+  return { move:by=>go(active+by), flip, select, framePreview, update(){refresh();draw()} }
 }

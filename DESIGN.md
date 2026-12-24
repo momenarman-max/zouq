@@ -97,7 +97,7 @@ The rail spans up to 1680px. At widths up to 1050px, reduce neighbours from thre
 
 ## Elevation & Depth
 
-In `style.css`, apply drop shadows to the shirt silhouettes. When `.view-product` opens, hide the rail’s centre copy and pole. Blur the neighbours by 16px under 85% paper, increasing the paper mix to 95% at widths up to 760px.
+In `style.css`, apply drop shadows to the shirt silhouettes. When `.view-preview` opens, the selected shirt moves to the centre. The remaining hangers frame it on both sides with a responsive blur. Keep the print, colour tags and face controls sharp. The full product view uses a stronger paper overlay for legible shopping controls.
 
 ## Shapes
 
