@@ -4,7 +4,7 @@ function createRail({ name, onChange, onOpen, isRTL }) {
   const intro = document.querySelector('.intro')
   const progress = document.querySelector('.steps')
   const prefersStill = matchMedia('(prefers-reduced-motion: reduce)')
-  const count = collection.length
+  let count = collection.length
   // The rail scrolls under a finger. A mouse can open a shirt away from centre.
   let active = 0, position = 0, openSlot = 0, moving = 0
   let width, size, sides, gap, half, drag = null
@@ -12,7 +12,8 @@ function createRail({ name, onChange, onOpen, isRTL }) {
   const wrapped = n => mod(n + count / 2) - count / 2
   const face = collection.map(p => !!p.back)
   const colours = collection.map(p => Object.keys(p.photos)[0])
-  const nodes = collection.map((product,index) => {
+  const nodes = collection.map(createHanger)
+  function createHanger(product,index) {
     const button = document.createElement('button')
     button.className = 'hanger'
     button.dataset.index = index
@@ -27,7 +28,18 @@ function createRail({ name, onChange, onOpen, isRTL }) {
     step.addEventListener('click', () => go(index))
     progress.append(step)
     return {button,step,fabric:button.querySelector('.fabric'), spread:0, turn:0}
-  })
+  }
+  function sync() {
+    while(nodes.length<collection.length) {
+      const product=collection[nodes.length]
+      face.push(!!product.back)
+      colours.push(Object.keys(product.photos)[0])
+      nodes.push(createHanger(product,nodes.length))
+    }
+    count=collection.length
+    refresh()
+    draw()
+  }
   function dress(i) {
     const item = nodes[i]
     const number = collection[i].photos[colours[i]]
@@ -225,5 +237,5 @@ function createRail({ name, onChange, onOpen, isRTL }) {
   new ResizeObserver(measure).observe(stage)
   measure()
   refresh()
-  return { move:by=>go(active+by), flip, select, framePreview, update(){refresh();draw()} }
+  return { move:by=>go(active+by), flip, select, framePreview, sync, update(){refresh();draw()} }
 }

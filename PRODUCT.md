@@ -11,7 +11,7 @@ The owner provided 20 two-sided product shots and four reference frames. The 11 
 ## Demo
 The owner requested an all-demo store. Prices, sizing and delivery choices are illustrative. Never contact a seller, collect payment or submit a real order. All confirmation screens must explicitly identify the simulation.
 
-The demo manager changes quantities and advances order status on this browser. A checkout reserves inventory, and early cancellation restores it. The sample contact and address fields are discarded at checkout. The manager is accessible to every visitor for their own demo data.
+The demo manager adds and edits bilingual designs, photos, prices and stock by colour and size. Changes are local to each visitor. Uploaded photos are resized locally and stored in IndexedDB. A checkout or sample order reserves inventory, and early cancellation restores it. Receipts preserve the product names, prices and photos from checkout. The sample contact and address fields are discarded at checkout.
 
 ## Accessibility
 Support right-to-left navigation, keyboard equivalents to dragging, reduced motion, visible focus, and readable Arabic.

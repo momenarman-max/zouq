@@ -1,6 +1,6 @@
 # ZOUQ · ذوق
 
-[Live demo](https://zouq-gamma.vercel.app/) · [العربية](../README.md) · [Test runs](https://github.com/momenarman-max/zouq/actions/workflows/storefront.yml)
+[Live demo](https://zouq-gamma.vercel.app/) · [Store manager](https://zouq-gamma.vercel.app/?admin=products) · [العربية](../README.md) · [Test runs](https://github.com/momenarman-max/zouq/actions/workflows/storefront.yml)
 
 ZOUQ is an Arabic-first T-shirt storefront built with HTML, CSS and JavaScript. Choose **EN** in the header to switch languages. Navigation, type and the direction of the clothes rail adapt to the selected language.
 
@@ -14,6 +14,19 @@ ZOUQ is an Arabic-first T-shirt storefront built with HTML, CSS and JavaScript. 
 - **Track a demo order.** Use the sample checkout details. Open **My orders** and **Demo store manager** in two tabs on the same origin and browser profile. Advance the order in the manager to see the receipt update. Cancel before dispatch or pickup readiness to restore reserved stock.
 
 **Demo scope.** No payment or shipment takes place. Every visitor manages their own browser data. There is no shared inventory, customer authentication or protected admin service. The order history excludes the recipient’s name, phone number and address. Clearing site data removes local orders and stock changes.
+
+## Manage the demo
+
+Open [Products](https://zouq-gamma.vercel.app/?admin=products) or select **Demo store manager** from the shop menu. Choose **EN** to switch to English.
+
+1. Choose **Add T-shirt** or **Edit**. Enter at least one name and a USD price. Set the collection, optional bilingual captions and descriptions, and the side that faces forward.
+2. For each colour, select a ZOUQ photo set or upload front and back views. Use a single shirt per image, ideally on a transparent background. JPG, PNG and WebP files up to 12 MB each are supported.
+3. Set each size count. Unchecking a size sets it to zero. Save and preview the design in the store.
+4. Open [Orders](https://zouq-gamma.vercel.app/?admin=orders) and create a sample order to reserve one item. Search by order number or design name, filter by status and open a receipt to advance or cancel it. Reordering uses current prices and stock. The original receipt keeps its name, photo and price.
+
+[![Editing the Peace Over Pressure T-shirt, with both sides and six stock counts](screenshots/editor-en.jpg)](https://zouq-gamma.vercel.app/?admin=products)
+
+Product edits, stock and receipts use localStorage. Uploaded photos are resized in the browser and stored in IndexedDB. They never leave that browser. Clearing site data removes the changes.
 
 ## Run locally
 
@@ -33,12 +46,13 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs both browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
+`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs three browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
 
 | File | Coverage |
 | --- | --- |
 | [store.cjs](../tests/store.cjs) | Hover, preview, keyboard, touch in Chromium, responsive layouts, language, favourites and bag persistence |
 | [commerce.cjs](../tests/commerce.cjs) | Size availability, discounts, delivery, checkout privacy, status changes across tabs, cancellation and reorder |
+| [manager.cjs](../tests/manager.cjs) | Product creation and edits, uploads, reload, size counts, order filters, historic receipts and responsive layouts |
 
 The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pushes to `main`. Vercel builds `main` with `node build.cjs` and serves `dist/`. To build without running tests, use `npm run build`.
 
@@ -50,6 +64,7 @@ The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pu
 | [Garments](../src/garments.js) and [rail](../src/rail.js) | SVG clipping, front and back artwork, movement and gestures |
 | [Boutique](../src/boutique.js), [views](../src/views.js) and [shop](../src/shop.js) | Collections, search, product screens, interactions and browser storage |
 | [Commerce](../src/commerce.js) and [orders](../src/orders.js) | Availability, totals, shipping, discount, receipts and demo inventory |
+| [Manager](../src/manager.js), [editor](../src/editor.js) and [inventory](../src/inventory.js) | Demo dashboard, product changes and local photo storage |
 | [Design](../DESIGN.md) and [product brief](../PRODUCT.md) | Visual conventions, accessibility and demo boundaries |
 
 The original photo files are unchanged. When one sleeve overlaps another in a two-sided image, the display fills the hidden cuff from the opposite sleeve in the same photo. See the font licences for [Outfit](../assets/fonts/outfit-LICENSE.txt) and [Readex Pro](../assets/fonts/readex-pro-LICENSE.txt).

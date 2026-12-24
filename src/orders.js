@@ -4,9 +4,9 @@ function bagPage() {
     : `<div class="lines">${bag.map(({i,colour,size,qty},j)=>{
       const product=collection[i]
       return `<article class="bag-line">
-        <button class="thumb" data-do="reopen" data-index="${j}" aria-label="${product[lang][0]}">${shirt(product.photos[colour],product.back)}</button>
+        <button class="thumb" data-do="reopen" data-index="${j}" aria-label="${escapeHTML(product[lang][0])}">${shirt(product.photos[colour],product.back)}</button>
         <div class="line-body">
-          <div class="line-heading"><h3>${product[lang][0]}</h3>${price(product.price*qty)}</div>
+          <div class="line-heading"><h3>${escapeHTML(product[lang][0])}</h3>${price(product.price*qty)}</div>
           <div class="line-options"><p>${text(colour)} / <bdi dir="ltr">${size}</bdi></p>
             <button class="text-link" data-do="reopen" data-index="${j}">${word('تعديل','Edit')}</button></div>
           ${qty>available(bag[j])?`<p class="low-stock">${word('الكمية المتوفرة','Available')} ${available(bag[j])}</p>`:''}
@@ -59,10 +59,14 @@ function payName(value) {
   return value==='cash' ? word('الدفع عند الاستلام','Pay on receipt') : word('بطاقة تجريبية •••• 4242','Demo card •••• 4242')
 }
 function summaryLines(lines) {
-  return lines.map(({i,qty,colour,size,unit=collection[i].price})=>`<div class="summary-row">
-    <span class="miniature">${shirt(collection[i].photos[colour],collection[i].back)}</span>
-    <div>${collection[i][lang][0]}<p>${text(colour)} / <bdi dir="ltr">${size} × ${qty}</bdi></p></div>${price(unit*qty)}
-  </div>`).join('')
+  return lines.map(line=>{
+    const {i,qty,colour,size,unit=collection[i].price}=line
+    const design=lineDesign(line)
+    return `<div class="summary-row">
+      <span class="miniature">${shirt(design.photo,design.back)}</span>
+      <div>${escapeHTML(design[lang])}<p>${text(colour)} / <bdi dir="ltr">${size} × ${qty}</bdi></p></div>${price(unit*qty)}
+    </div>`
+  }).join('')
 }
 function checkoutPage() {
   const field=(id,title,example,type='text')=>`<label class="address-field">${title}
@@ -126,12 +130,12 @@ function donePage() {
       <button class="text-link" data-do="close">${word('العودة للخزانة','Back to the rail')}</button>
     </div>`
 }
-function orderRows(manage=false) {
+function orderRows() {
   if(!ledger.orders.length) return emptyState('box',word('لا توجد طلبات بعد','No orders yet'),word('تظهر طلباتك التجريبية هنا بعد التأكيد.','Your demo orders appear here after checkout.'))
   return `<div class="order-rows">${ledger.orders.map(o=>{
-    const {i,colour}=o.lines[0]
-    return `<button data-do="order" data-id="${o.id}" class="order-row" ${manage?'data-manage="1"':''}>
-      <span class="miniature">${shirt(collection[i].photos[colour],collection[i].back)}</span>
+    const design=lineDesign(o.lines[0])
+    return `<button data-do="order" data-id="${o.id}" class="order-row">
+      <span class="miniature">${shirt(design.photo,design.back)}</span>
       <span>${reference(o)}<small>${orderDate(o)}</small></span>
       <span>${price(billFor(o.lines,o.delivery,o.promo).total)}<small>${statusName(o)}</small></span>
       ${icon('arrow')}</button>`
@@ -149,7 +153,8 @@ function orderPage() {
   const cancelled=step===-1
   return `${topLine(reference(o))}
     <div class="print-brand"><img src="assets/zouq.svg" alt="ZOUQ"><span>${word('إيصال تجريبي','Demo receipt')} · ${statusName(o)}</span></div>
-    <p class="demo-note">${word('طلب تجريبي','Demo order')} · ${orderDate(o)}</p>
+    <p class="demo-note">${word('طلب تجريبي','Demo order')} · ${orderDate(o)}${o.updated && Number.isFinite(new Date(o.updated).getTime()) ?
+      `<br>${word('آخر تحديث','Last updated')} · ${new Intl.DateTimeFormat(inArabic()?'ar-JO':'en-GB',{dateStyle:'short',timeStyle:'short'}).format(o.updated)}`:''}</p>
     ${cancelled ? `<p class="cancelled">${statusName(o)}</p>` :
       `<ol class="timeline">${statuses.map((s,k)=>`<li class="${k<=step?'reached':''}" ${k===step?'aria-current="step"':''}>${statusName(o,s)}</li>`).join('')}</ol>`}
     <div class="order-meta"><span>${deliveryName(o.delivery)} · ${deliveryTime(o.delivery)}</span><span>${payName(o.payment)}</span></div>
@@ -167,7 +172,7 @@ function stockPage() {
   const item=collection[i]
   return `<div class="stock-product"><span class="miniature">${shirt(item.photos[colour],item.back)}</span>
     <div><select aria-label="${word('التصميم','Design')}" data-choice="stock-product">
-      ${collection.map((p,k)=>`<option value="${k}" ${k===i?'selected':''}>${p[lang][0]}</option>`).join('')}</select>
+      ${productIndices().map(k=>`<option value="${k}" ${k===i?'selected':''}>${escapeHTML(collection[k][lang][0])}</option>`).join('')}</select>
       <div class="swatches">${Object.keys(item.photos).map(c=>`<button class="swatch ${c}" data-do="stock-colour" aria-pressed="${c===colour}" data-colour="${c}" aria-label="${text(c)}"></button>`).join('')}</div>
     </div></div>
     <form id="stock-form">
@@ -175,16 +180,4 @@ function stockPage() {
       <button class="primary" type="submit">${word('حفظ الكميات','Save stock')}</button>
       <p id="stock-message" role="status"></p>
     </form>`
-}
-function adminPage() {
-  const activeOrders=ledger.orders.filter(o=>o.status!=='cancelled')
-  const total=activeOrders.reduce((s,o)=>s+billFor(o.lines,o.delivery,o.promo).total,0)
-  const stock=page().tab==='stock'
-  return `${topLine(text('admin'))}
-    <p class="story">${word('هذه مساحة تجريبية تخصّ متصفّحك فقط. افتح طلبًا لتحديث حالته أو غيّر الكميات بحسب اللون والمقاس.','This demo workspace is local to this browser. Open an order to update its status or adjust inventory by colour and size.')}</p>
-    <div class="report"><span>${word('الطلبات غير الملغاة','Orders excluding cancellations')} <strong>${activeOrders.length}</strong></span>
-    <span>${word('قيمة الطلبات','Order value')} <strong>${price(total)}</strong></span></div>
-    <div class="filter-buttons admin-tabs"><button data-do="admin-tab" data-tab="orders" aria-pressed="${!stock}">${word('الطلبات','Orders')}</button>
-    <button data-do="admin-tab" data-tab="stock" aria-pressed="${stock}">${word('المخزون','Inventory')}</button></div>
-    ${stock ? stockPage() : orderRows(true)}`
 }

@@ -13,7 +13,7 @@ function productCard(i,colour,kind='gallery-card') {
   return `<article class="${kind}">
       <button class="item-link" data-do="item" data-index="${i}" data-colour="${colour}">
         <span class="tile-photo">${shirt(item.photos[colour],item.back)}</span>
-        <span class="caption"><strong>${item[lang][0]}</strong>${price(item.price)}</span>
+        <span class="caption"><strong>${escapeHTML(item[lang][0])}</strong>${price(item.price)}</span>
         <span class="colour-list">${hasStock ? Object.keys(item.photos).map(text).join(' / ') : word('نفد المخزون','Sold out')}</span>
       </button>${heart(i)}
     </article>`
@@ -101,12 +101,12 @@ function matchingCards() {
   const {type,query='',filter='all',theme='all',fit='all',sort}=page()
   const normal = str=>str.toLowerCase().normalize('NFD').replace(/[\u0640\u064B-\u065F]/g,'').replace(/[أإآ]/g,'ا')
   const terms=normal(query).trim().split(/\s+/)
-  const ids=type==='recent' ? recent : collection.map((_,i)=>i)
+  const ids=type==='recent' ? recent : productIndices()
   const matches=[]
   for(const i of ids) {
     const item=collection[i]
     if(type==='saved' && !favourites.includes(i)) continue
-    if(theme!=='all' && !themes[theme].includes(item.id)) continue
+    if(theme!=='all' && theme!==designTheme(item)) continue
     const colours=Object.keys(item.photos).filter(c=>(filter==='all'||filter===c) && (fit==='all'||optionAvailable(i,c,fit)))
     if(!colours.length) continue
     const haystack=normal([item.ar[0],item.en[0],item.id,...colours.flatMap(c=>copy[c])].join(' '))

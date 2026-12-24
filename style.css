@@ -343,8 +343,8 @@ body:has(.view-preview[open]:not(.leaving)) .hanger:not(.current) {
 }
 .preview-centre .solo { display: block; transition: none; }
 /* Transparent margins around the print belong to the backdrop. */
-.preview-centre .fabric:not(.show-back) .side:first-child .shade,
-.preview-centre .show-back .side:last-child .shade { pointer-events: all; }
+.preview-centre .fabric:not(.show-back) .side:first-child :is(.shade,[data-image]),
+.preview-centre .show-back .side:last-child :is(.shade,[data-image]) { pointer-events: all; }
 .preview-centre button:not(.solo) { pointer-events: auto; }
 .preview-caption {
   position: absolute;

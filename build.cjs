@@ -2,7 +2,7 @@
 const { copyFileSync, cpSync, mkdirSync, readdirSync } = require('node:fs')
 
 mkdirSync('dist/src', { recursive: true })
-for (const filename of ['index.html', 'style.css', 'store.css', 'tokens.css', 'base.css']) {
+for (const filename of ['index.html', 'style.css', 'store.css', 'manager.css', 'tokens.css', 'base.css']) {
   copyFileSync(filename, 'dist/' + filename)
 }
 for (const filename of readdirSync('src').filter(file => file.endsWith('.js'))) {

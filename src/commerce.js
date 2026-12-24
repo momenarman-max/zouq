@@ -12,21 +12,25 @@ const isVariant = line => line && validDesign(line.i) &&
   Object.hasOwn(collection[line.i].photos,line.colour) && sizes.includes(line.size)
 const validLine = line => isVariant(line) && Number.isInteger(line.qty) && line.qty>0 && line.qty<=10
 const stockKey = ({i,colour,size}) => [collection[i].id,colour,size].join('-')
-const variants = collection.flatMap(({photos},i) =>
-  Object.keys(photos).flatMap(colour=>sizes.map(size=>({i,colour,size}))))
 function readLedger(raw) {
+  const products=readProducts(raw?.products)
   const stock = {}
-  for (const variant of variants) {
-    const key = stockKey(variant)
-    const n = raw?.stock?.[key]
-    stock[key] = Number.isSafeInteger(n) && n>=0 ? n : 10
-  }
+  collection.forEach(({photos},i)=>{
+    for(const colour of Object.keys(photos)) for(const size of sizes) {
+      const key=stockKey({i,colour,size})
+      const n=raw?.stock?.[key]
+      stock[key]=Number.isSafeInteger(n) && n>=0 ? n : 10
+    }
+  })
   const orders = (Array.isArray(raw?.orders) ? raw.orders : []).filter(o=>
     o && Number.isSafeInteger(o.id) && o.id>0 && Number.isFinite(new Date(o.time).getTime()) &&
     [0,5,9].includes(o.delivery) && ['cash','card'].includes(o.payment) &&
     [...statuses,'cancelled'].includes(o.status) && Array.isArray(o.lines) &&
     o.lines.length && o.lines.every(line=>validLine(line) && Number.isFinite(line.unit) && line.unit>0))
-  return {stock,orders}
+  for (const order of orders) {
+    for(const line of order.lines) line.design=lineDesign(line)
+  }
+  return {stock,orders,products}
 }
 function available(line) {
   return ledger.stock[stockKey(line)] ?? 0
@@ -59,7 +63,7 @@ function recordOrder(lines,delivery,payment,promo) {
   if (!canOrder(lines) || ![0,5,9].includes(delivery) || !['card','cash'].includes(payment)) return null
   const order = {
     id:(ledger.orders[0]?.id || 1000)+1, time:Date.now(), status:'placed',
-    lines:lines.map(({i,colour,size,qty})=>({i,colour,size,qty,unit:collection[i].price})),
+    lines:lines.map(({i,colour,size,qty})=>({i,colour,size,qty,unit:collection[i].price,design:receiptDesign(i,colour)})),
     delivery,payment,promo
   }
   for(const line of order.lines) ledger.stock[stockKey(line)]-=line.qty
@@ -73,4 +77,5 @@ function changeStatus(order,cancel=false) {
     order.status='cancelled'
     for(const line of order.lines) ledger.stock[stockKey(line)]+=line.qty
   } else order.status=statuses[step+1]
+  order.updated=Date.now()
 }

@@ -35,6 +35,7 @@ function save(key, value) {
   try { localStorage.setItem('zouq.'+key,JSON.stringify(value)) } catch { /* Private windows can keep shopping in memory. */ }
 }
 let lang = load('language','ar') === 'en' ? 'en' : 'ar'
+const ledger = readLedger(load('ledger',{}))
 let current
 const rail = createRail({
   isRTL:inArabic, name:label,
@@ -46,7 +47,7 @@ const rail = createRail({
     current = {i,colour,back}
     $('#blurb h1').textContent = title
     $('#blurb p').textContent = story
-    $('.product-open .price').textContent = '$'+item.price
+    $('.product-open .price').textContent = '$'+(Number.isInteger(item.price)?item.price:item.price.toFixed(2))
     $('.flip span').textContent = text(back?'flipFront':'flipBack')
     if(changed && !matchMedia('(prefers-reduced-motion: reduce)').matches)
       $('#blurb').animate([{transform:'translateY(6px)',opacity:.4},{transform:'none',opacity:1}],{duration:340,easing:'ease-out'})
@@ -73,7 +74,6 @@ let favourites = [...new Set(list('saved').filter(validDesign))]
 let bag = list('bag').filter(validLine)
 let recent = [...new Set(list('recent').filter(validDesign))]
 let coupon = load('coupon',false)===true && bag.length>0
-const ledger = readLedger(load('ledger',{}))
 const persistLedger = ()=>save('ledger',ledger)
 function remember(i) {
   recent=[i,...recent.filter(n=>n!==i)]
@@ -100,7 +100,7 @@ function render() {
   const views={
     all:galleryPage,saved:galleryPage,recent:galleryPage,preview:previewPage,product:productPage,
     bag:bagPage,checkout:checkoutPage,done:donePage,orders:ordersPage,order:orderPage,
-    menu:menuPage,help:helpPage,about:helpPage,admin:adminPage
+    menu:menuPage,help:helpPage,about:helpPage,admin:adminPage,editor:editorPage
   }
   const state=page()
   sheet.className = 'view-'+state.type
@@ -121,6 +121,7 @@ function backPage() {
   if (page()?.type==='preview') return closePreview()
   if (stack.length<2) return sheet.close()
   const previous = stack.pop()
+  discardDraft(previous)
   if (page().type==='preview') {
     const {i,colour,back} = previous
     Object.assign(page(),{colour,back})
@@ -129,7 +130,7 @@ function backPage() {
   render()
 }
 sheet.addEventListener('cancel',e=>{e.preventDefault();backPage()})
-sheet.addEventListener('close',()=>{ stack.length=0 })
+sheet.addEventListener('close',()=>{ discardDraft(page()); stack.length=0 })
 for (const dialog of [quick,sheet]) {
   dialog.addEventListener('click',e=>{
     if(e.target!==dialog) return
@@ -321,14 +322,31 @@ function updateOrder(cancel=false) {
 // Let a shopper watch fulfilment from another tab on this device.
 window.addEventListener('storage',event=>{
   if (event.key==='zouq.ledger') {
-    Object.assign(ledger,readLedger(load('ledger',{})))
+    const incoming=load('ledger',{})
+    const changed=JSON.stringify(ledger.products)!==JSON.stringify(incoming.products||[])
+    Object.assign(ledger,readLedger(incoming))
+    if(changed) rail.sync()
     for (const entry of stack) {
       if(entry.order) entry.order=ledger.orders.find(o=>o.id===entry.order.id) || entry.order
     }
     storefront()
     if (!page()) return
-    if (page().type==='all') renderResults()
-    if (['orders','order','bag','admin','product'].includes(page().type)) {
+    if (['all','recent','saved'].includes(page().type)) renderResults()
+    if (page().type==='editor') {
+      if(page().initial!==productRevision(page().i)) editorError(word('تغيّر المنتج أو مخزونه في تبويب آخر. أعد فتحه قبل التعديل.','Stock or details changed in another tab. Reopen this product before editing.'))
+      return
+    }
+    if (page().type==='checkout' && changed) {
+      showBag()
+      return
+    }
+    if (page().type==='admin' && page().tab!=='stock') {
+      $('#manager-overview').innerHTML=managerMetrics()
+      $('#manager-results').innerHTML=managerResults()
+      return
+    }
+    if (['orders','order','bag','admin','product','preview'].includes(page().type)) {
+      if(quick.open && changed) quick.close()
       page().scroll=sheet.scrollTop
       render()
     }
@@ -361,6 +379,7 @@ async function shareProduct() {
 }
 sheet.addEventListener('submit',event=>{
   event.preventDefault()
+  if(event.target.id==='product-form') saveProduct(event.target)
   if(event.target.id==='order-form') confirmDemo()
   if(event.target.id==='coupon-form'){
     if($('#coupon-input').value.trim().toUpperCase()!==couponCode) {
@@ -379,12 +398,22 @@ sheet.addEventListener('submit',event=>{
     }
     persistLedger()
     $('#stock-message').textContent=word('تم حفظ المخزون على هذا الجهاز.','Stock saved on this device.')
+    $('#manager-overview').innerHTML=managerMetrics()
     storefront()
   }
 })
 sheet.addEventListener('input',event=>{
   const input=event.target
-  if(input.type==='search') { page().query=input.value; renderResults() }
+  if(input.type==='search') {
+    page().query=input.value
+    if(input.id==='manage-query') $('#manager-results').innerHTML=managerResults()
+    else renderResults()
+  }
+  if(page()?.type==='editor') {
+    input.removeAttribute('aria-invalid')
+    $('#edit-issue').textContent=''
+    if(input.dataset.qty) stockInput(input)
+  }
   if(input.dataset.field) {
     input.removeAttribute('aria-invalid')
     input.parentElement.querySelector('.field-error')?.remove()
@@ -398,6 +427,11 @@ sheet.addEventListener('input',event=>{
 sheet.addEventListener('change',event=>{
   const field=event.target
   const key=field.dataset.choice
+  if(page().type==='editor') changeEditor(field)
+  if(key==='manager-scope') {
+    page().scope=field.value
+    $('#manager-results').innerHTML=managerResults()
+  }
   if(key==='stock-product') selectStock(Number(field.value))
   if(['theme','fit','sort'].includes(key)) {
     page()[key]=field.value
@@ -421,8 +455,20 @@ document.addEventListener('click',event=>{
     case 'orders':
     case 'help':
     case 'about': show(button.dataset.do); break
-    case 'admin': show('admin',{tab:'orders',i:0,colour:Object.keys(collection[0].photos)[0]});break
-    case 'admin-tab': page().tab=button.dataset.tab;render();break
+    case 'admin': openManager();break
+    case 'admin-tab':changeManagerTab(button.dataset.tab);break
+    case 'manager-reset':changeManagerTab(page().tab);break
+    case 'manager-language':lang=inArabic()?'en':'ar';save('language',lang);translate();render();break
+    case 'sample-order':sampleOrder();break
+    case 'new-product':editProduct();break
+    case 'edit-product':editProduct(Number(button.dataset.index));break
+    case 'clear-quantities':resetStock(button.closest('[data-variant]'));break
+    case 'restore-photos':{
+      const group=button.closest('[data-variant]')
+      const colour=group.dataset.variant
+      showPhotos(group,originals[page().i]?.photos[colour] || collection[page().i]?.photos[colour] || originals[0].photos[colour])
+      break
+    }
     case 'stock-colour':page().colour=button.dataset.colour;render();break
     case 'order': {
       const order=ledger.orders.find(o=>o.id===Number(button.dataset.id))
@@ -521,6 +567,15 @@ document.addEventListener('click',event=>{
 
 function openSharedDesign() {
   const params=new URLSearchParams(location.search)
+  if(params.has('admin')) {
+    openManager(params.get('admin'))
+    sheet.addEventListener('close',()=>{
+      params.delete('admin')
+      const query=params.toString()
+      history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash)
+    },{once:true})
+    return
+  }
   const i=collection.findIndex(item=>item.id===params.get('design'))
   if(i<0) return
   const {photos,back}=collection[i]

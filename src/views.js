@@ -45,7 +45,7 @@ function renderResults() {
 function hangingShirt() {
   const {i,colour,back,type} = page()
   const photo = collection[i].photos[colour]
-  return `<button class="solo" data-do="enlarge" aria-label="${word('تكبير الصورة','Zoom image')} ${label(i,colour,back)}">
+  return `<button class="solo" data-do="enlarge" aria-label="${word('تكبير الصورة','Zoom image')} ${escapeHTML(label(i,colour,back))}">
     <svg class="wood" aria-hidden="true" viewBox="0 0 760 190"><use href="#wood" width="760" height="190"/></svg>
     <svg class="hook" aria-hidden="true" viewBox="0 0 760 190"><use href="#metal" width="760" height="190" overflow="visible"/></svg>
     <span id="picture" class="fabric ${back?'show-back':''}">${bothSides(photo)}</span>
@@ -73,7 +73,7 @@ function previewPage() {
       ${hangingShirt()}
       <div class="colour-tags" role="group" aria-label="${word('اللون','Colour')}">${tags}</div>
       <div class="preview-caption">
-        <h2 id="sheet-title">${product[lang][0]}</h2>
+        <h2 id="sheet-title">${escapeHTML(product[lang][0])}</h2>
         ${faceControl()}
         <button class="text-link preview-details" data-do="product">${word('المقاسات والتفاصيل','Sizes and details')} ${icon('arrow')}</button>
       </div>
@@ -94,8 +94,8 @@ function productPage() {
         ${faceControl()}
       </div>
       <div class="info">
-        <div class="product-title"><h2 id="sheet-title">${title}</h2>${price(product.price)}</div>
-        <p class="story">${detail}</p>
+        <div class="product-title"><h2 id="sheet-title">${escapeHTML(title)}</h2>${price(product.price)}</div>
+        <p class="story">${escapeHTML(detail)}</p>
         <div class="palette"><span>${word('اللون','Colour')}</span><span id="shade-name">${text(colour)}</span>
           <div class="swatches">${Object.keys(product.photos).map(c=>`<button class="swatch ${c}" data-do="colour" aria-label="${text(c)}" aria-pressed="${c===colour}" data-colour="${c}"></button>`).join('')}</div>
         </div>
@@ -107,7 +107,8 @@ function productPage() {
         <p class="error" id="issue" role="alert"></p>
         <div class="buy">${heart(i)}<button class="primary" data-do="add">${icon('bag')}${edit===undefined?word('أضف للحقيبة','Add to bag'):word('حفظ التعديل','Update bag')}</button></div>
         <div class="product-links">
-          <button class="text-link" data-do="copy-link">${icon('link')}${word('نسخ رابط القطعة','Copy product link')}</button>
+          ${originals[i]?`<button class="text-link" data-do="copy-link">${icon('link')}${word('نسخ رابط القطعة','Copy product link')}</button>`:
+            `<span class="demo-note">${word('بلوزة محفوظة في هذا المتصفّح فقط','Local design in this browser only')}</span>`}
           <button class="text-link" data-do="help">${word('العناية والتوصيل','Care and delivery')}</button>
         </div>
         <p id="copy-status" role="status"></p>
@@ -126,10 +127,14 @@ function sizeGuide() {
 function closeUp(original) {
   const {i,colour,back} = page()
   const product = collection[i]
-  const number = (original && product.alternate || product.photos)[colour]
-  return `<div class="top-line"><h2 id="quick-title">${product[lang][0]}</h2>${closeControl()}</div>
+  const number = product.photos[colour]
+  const alternate=originals[i]?.photos[colour]===number ? originals[i].alternate?.[colour] : null
+  const title=escapeHTML(product[lang][0])
+  const pair=typeof number==='object' ? `<div class="photo-pair">${shirt(number)}${shirt(number,true)}</div>` :
+    `<img src="${photoURL(alternate || number)}" alt="${title}">`
+  return `<div class="top-line"><h2 id="quick-title">${title}</h2>${closeControl()}</div>
     <div class="big-photo">
-      ${original ? `<img src="${photoURL(number)}" alt="${product[lang][0]}">` : shirt(number,back)}
+      ${original ? pair : shirt(number,back)}
     </div><button class="text-link" data-do="original" aria-pressed="${original}">${original ? word('عرض جهة واحدة','Single view') : word('الأمام والخلف معًا','View both sides')}</button>`
 }
 function sizeButtons(i,colour,selected) {

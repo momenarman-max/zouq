@@ -78,6 +78,11 @@ const frames = {
 let viewNumber = 0;
 
 function shirt(number, back = false) {
+  if (typeof number==='object') {
+    const key=back ? number.back : number.front
+    if(key || !number.base) return uploadedShirt(key || number.front)
+    number=number.base
+  }
   const [cx,top,hem,path] = frames[number][Number(back)];
   const h = hem-top, id = 'tee' + viewNumber++, url = photoURL(number);
   // In a two-up shot a cuff can sit behind the other shirt. Use the opposite
