@@ -33,6 +33,14 @@ The demo estimates proportions and fit. People of the same height and weight can
 
 The shop loads the [Mint model](https://mint.gg/free-3d-models/man-in-casual-clothes) from a local [CC0 asset](../assets/studio/LICENSE.txt) on first use. [Model rendering](../src/model.js) uses WebGL with a Canvas 2D software fallback. [The viewer](../src/studio.js) switches designs without downloading the model again on the same page.
 
+## ZOUQ in your words
+
+Swipe through [customer reviews](https://zouq-gamma.vercel.app/#feedback) or use the arrows. Select a photo to open that design. Choose **Write a review** to rate the shopping experience or an individual T-shirt from one to five stars. First name and size are optional.
+
+Six bilingual samples are labelled as examples. Your own reviews stay in this browser and appear alongside the samples in [the manager](https://zouq-gamma.vercel.app/?admin=reviews). Filter by design or star rating, edit a review or confirm its removal. The average updates across open tabs.
+
+[![Sample review and product photo for Palm Sunset](screenshots/feedback-en.jpg)](https://zouq-gamma.vercel.app/#feedback)
+
 ## Manage the demo
 
 Open [Products](https://zouq-gamma.vercel.app/?admin=products) or select **Demo store manager** from the shop menu. Choose **EN** to switch to English.
@@ -64,7 +72,7 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs five browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
+`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs six browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
 
 | File | Coverage |
 | --- | --- |
@@ -73,6 +81,7 @@ npm test
 | [manager.cjs](../tests/manager.cjs) | Product creation and edits, uploads, reload, size counts, order filters, historic receipts and responsive layouts |
 | [studio.cjs](../tests/studio.cjs) | Rendered width, hem and cuff across six sizes, selection, rotation, prints, colours, zoom, playback, touch, software fallback and all 18 original variants in Chromium |
 | [fit.cjs](../tests/fit.cjs) | Height and build in the rendered image, input validation, recommendations, stock, bag selection and measurement privacy |
+| [reviews.cjs](../tests/reviews.cjs) | Reviews, touch in Chromium, filters, validation, edits, removal and manager updates across tabs |
 
 The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pushes to `main`. Vercel builds `main` with `node build.cjs` and serves `dist/`. To build without running tests, use `npm run build`.
 
@@ -84,6 +93,7 @@ The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pu
 | [Fit estimates](../src/fit.js) | Demo calibration, comparison of estimated flat dimensions with the size chart and garment ease |
 | [Garments](../src/garments.js) and [rail](../src/rail.js) | SVG clipping, front and back artwork, movement and gestures |
 | [Boutique](../src/boutique.js), [views](../src/views.js) and [shop](../src/shop.js) | Collections, search, product screens, interactions and browser storage |
+| [Reviews](../src/reviews.js) and [styles](../reviews.css) | Sample stories, review form, product ratings and manager filters |
 | [Commerce](../src/commerce.js) and [orders](../src/orders.js) | Availability, totals, shipping, discount, receipts and demo inventory |
 | [Manager](../src/manager.js), [editor](../src/editor.js) and [inventory](../src/inventory.js) | Demo dashboard, product changes and local photo storage |
 | [Design](../DESIGN.md) and [product brief](../PRODUCT.md) | Visual conventions, accessibility and demo boundaries |

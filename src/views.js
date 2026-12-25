@@ -100,6 +100,7 @@ function productPage() {
       </div>
       <div class="info">
         <div class="product-title"><h2 id="sheet-title">${escapeHTML(title)}</h2>${price(product.price)}</div>
+        <div class="product-feedback">${productFeedback(product.id)}</div>
         <p class="story">${escapeHTML(detail)}</p>
         <div class="palette"><span>${word('اللون','Colour')}</span><span id="shade-name">${text(colour)}</span>
           <div class="swatches">${Object.keys(product.photos).map(c=>`<button class="swatch ${c}" data-do="colour" aria-label="${text(c)}" aria-pressed="${c===colour}" data-colour="${c}"></button>`).join('')}</div>

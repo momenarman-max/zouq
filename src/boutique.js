@@ -37,6 +37,7 @@ function storefront() {
       <div class="section-heading"><h2>${word('مختارات ذوق','ZOUQ picks')}</h2>${linkButton('all',text('all'))}</div>
       ${selection([4,8,10,6])}
     </section>
+    <section id="feedback" aria-labelledby="feedback-title">${feedbackSection()}</section>
     <aside class="offer"><div class="container">
       <span>${word('خصم ١٠٪ في الحقيبة مع الرمز','Get 10% off in your bag with')} <bdi class="coupon-code">ZOUQ10</bdi></span>
       <span>${word('توصيل عادي مجاني للطلبات من','Free standard delivery from')} ${price(freeDelivery)}</span>
@@ -48,6 +49,7 @@ function storefront() {
       ${linkButton('all',text('all'))}${linkButton('saved',text('saved'))}${linkButton('recent',text('recent'))}
     </div>
     <div><h3>${word('خدمة العملاء','Customer care')}</h3>
+      ${linkButton('feedback',text('feedback'))}
       ${linkButton('orders',text('orders'))}${linkButton('guide',word('دليل المقاسات','Size guide'))}${linkButton('help',text('help'))}
     </div>
     <div><h3>${word('عن ذوق','About ZOUQ')}</h3>
@@ -61,7 +63,7 @@ function menuPage() {
     ${linkButton('all',text('all'))}
     ${Object.keys(themes).map(key=>linkButton('collection',themeName(key),`data-theme="${key}"`)).join('')}
     <hr>
-    ${['orders','saved','recent','help','admin'].map(key=>linkButton(key,text(key))).join('')}
+    ${['orders','saved','recent','feedback','help','admin'].map(key=>linkButton(key,text(key))).join('')}
    </nav>
    <p class="demo-note">${word('وفّر ١٠٪ برمز','Save 10% with')} <bdi>ZOUQ10</bdi></p>`
 }
@@ -78,7 +80,7 @@ function helpPage() {
     [word('كيف أعتني بالطباعة؟','How do I care for the print?'),
      word('اتبع تعليمات الملصق. اقلب البلوزة قبل غسلها بماء بارد، وجفّفها في الظل وتجنّب الكيّ فوق الطباعة.','Follow the care label. Wash inside out in cold water, dry in the shade and keep the iron off the print.')],
     [word('أين تُحفظ بياناتي؟','Where is my information stored?'),
-     word('تُحفظ اللغة والمفضّلة وآخر المشاهدات والحقيبة والطلبات والمخزون في هذا المتصفّح. لا نحفظ بيانات التواصل أو العنوان، ولا نطلب بطاقة دفع. مسح بيانات الموقع يزيل بيانات التجربة.','Your language, favourites, recently viewed items, bag, orders and demo stock live in this browser. We do not save contact or address details or request payment credentials. Clearing site data removes the demo history.')]
+     word('تُحفظ اللغة والمفضّلة وآخر المشاهدات والحقيبة والطلبات والمخزون والآراء في هذا المتصفّح. لا نحفظ بيانات التواصل أو العنوان من الطلب، ولا نطلب بطاقة دفع. مسح بيانات الموقع يزيل بيانات التجربة.','Your language, favourites, recently viewed items, bag, orders, stock and reviews stay in this browser. Checkout does not save contact or address details or request payment credentials. Clearing site data removes the demo history.')]
   ]
   if (page().type==='about') return `${topLine(word('قصتنا','Our story'))}
     <div class="about-print">${shirt(6)}</div>

@@ -7,7 +7,7 @@ const types = {
   '.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript',
   '.svg':'image/svg+xml', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.txt':'text/plain', '.glb':'model/gltf-binary'
 }
-const allowed = /^(?:index\.html|(?:base|style|store|tokens|manager|studio)\.css|src\/[\w-]+\.js|assets\/(?:fonts\/)?[\w-]+\.(?:woff2|txt|svg)|assets\/products\/[\w-]+\.jpg|assets\/studio\/model\.glb)$/
+const allowed = /^(?:index\.html|(?:base|style|store|tokens|manager|studio|reviews)\.css|src\/[\w-]+\.js|assets\/(?:fonts\/)?[\w-]+\.(?:woff2|txt|svg)|assets\/products\/[\w-]+\.jpg|assets\/studio\/model\.glb)$/
 
 function previewServer(root = __dirname) {
   return createServer((req,res) => {

@@ -170,7 +170,7 @@
   .manager-metrics dd { margin-top: 3px; font-size: 1.7rem; }
   .manager-nav { flex-direction: column-reverse; }
   .manager-nav .primary { width: 100%; margin-bottom: 10px; }
-  .manager-nav nav { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; }
+  .manager-nav nav { display: grid; width: 100%; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; }
   .manager-nav nav button { min-height: 52px; min-width: 0; font-size: 1rem; }
   .manage-tools { margin: 16px 0 10px; gap: 8px; }
   .manage-tools input, .manage-tools select { font-size: 1rem; }

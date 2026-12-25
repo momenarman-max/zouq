@@ -1,13 +1,13 @@
 // The manager shares the shop's dialog, catalogue and demo order history.
 function managerTabs() {
-  return {products:word('المنتجات','Products'),orders:word('الطلبات','Orders'),stock:word('المخزون','Inventory')}
+  return {products:word('المنتجات','Products'),orders:word('الطلبات','Orders'),stock:word('المخزون','Inventory'),reviews:word('الآراء','Reviews')}
 }
 function openManager(tab) {
   if (!Object.hasOwn(managerTabs(),tab)) tab=ledger.orders.length?'orders':'products'
   show('admin',{tab,i:0,colour:Object.keys(collection[0].photos)[0],query:'',scope:'all'})
 }
 function changeManagerTab(tab) {
-  Object.assign(page(),{tab,query:'',scope:'all',notice:'',selected:null,scroll:0})
+  Object.assign(page(),{tab,query:'',scope:'all',topic:'all',rating:'',notice:'',selected:null,scroll:0})
   render()
   sheet.querySelector('[data-tab="'+tab+'"]').focus({preventScroll:true})
 }
@@ -55,6 +55,7 @@ function adminPage() {
 }
 function managerTools() {
   const {tab,query,scope}=page()
+  if(tab==='reviews') return reviewDirectory(true)
   const orders=tab==='orders'
   const filters=orders ? {
     all:word('كل الحالات','All statuses'),placed:word('مستلم','Placed'),packed:word('قيد التجهيز','Preparing'),
@@ -71,6 +72,7 @@ function managerTools() {
 }
 function managerResults() {
   const {tab,scope,query}=page()
+  if(tab==='reviews') return reviewResults()
   const normal=s=>s.toLowerCase().replace(/[\u0640\u064B-\u065F]/g,'').replace(/[أإآ]/g,'ا')
   const q=normal(query.trim()).replace(/[٠-٩]/g,ch=>ch.charCodeAt(0)-1632)
   if(tab==='orders') {

@@ -12,6 +12,7 @@ const copy = {
   menu: ['القائمة','Menu'],
   recent: ['شاهدتها مؤخرًا','Recently viewed'],
   orders: ['طلباتي','My orders'],
+  feedback: ['آراء الزبائن','Customer reviews'],
   admin: ['إدارة المتجر التجريبي','Demo store manager'],
   help: ['الأسئلة والمساعدة','Help and FAQs'],
   discover: ['اكتشف المجموعة','Explore the collection'],
@@ -100,7 +101,7 @@ function render() {
   const views={
     all:galleryPage,saved:galleryPage,recent:galleryPage,preview:previewPage,product:productPage,
     bag:bagPage,checkout:checkoutPage,done:donePage,orders:ordersPage,order:orderPage,
-    menu:menuPage,help:helpPage,about:helpPage,admin:adminPage,editor:editorPage
+    menu:menuPage,help:helpPage,about:helpPage,admin:adminPage,editor:editorPage,reviews:reviewsPage
   }
   const state=page()
   sheet.className = 'view-'+state.type
@@ -187,7 +188,7 @@ function closePreview() {
 }
 function openProduct({i,colour,back,size,edit}) {
   remember(i)
-  const source = sheet.open ? sheet.querySelector('.solo') : document.activeElement?.closest('.pick') ? null : $('.hanger.current')
+  const source = sheet.open ? sheet.querySelector('.solo') : document.activeElement?.closest('.pick,.print-card') ? null : $('.hanger.current')
   const start = source && shirtPose(source)
   show('product',{i,colour,back,size,edit})
   if (start?.height && !reduceMotion.matches) moveShirt(start)
@@ -344,6 +345,7 @@ function updateOrder(cancel=false) {
 }
 // Let a shopper watch fulfilment from another tab on this device.
 window.addEventListener('storage',event=>{
+  if(event.key==='zouq.reviews') refreshReviews()
   if (event.key==='zouq.ledger') {
     const incoming=load('ledger',{})
     const changed=JSON.stringify(ledger.products)!==JSON.stringify(incoming.products||[])
@@ -366,10 +368,13 @@ window.addEventListener('storage',event=>{
     }
     if (page().type==='admin' && page().tab!=='stock') {
       $('#manager-overview').innerHTML=managerMetrics()
+      if(changed && page().tab==='reviews') {
+        $('[data-review-filter="topic"]').innerHTML=reviewFilterOptions(page().topic)
+      }
       $('#manager-results').innerHTML=managerResults()
       return
     }
-    if (['orders','order','bag','admin','product','preview'].includes(page().type)) {
+    if (['orders','order','bag','admin','product','preview','reviews'].includes(page().type)) {
       if(quick.open && changed) quick.close()
       page().scroll=sheet.scrollTop
       render()
@@ -470,6 +475,16 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('[data-do]')
   if(!button) return
   switch(button.dataset.do) {
+    case 'feedback':
+      if(sheet.open) closeDialog(sheet)
+      $('#feedback').scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'})
+      $('#feedback-title').focus({preventScroll:true})
+      break
+    case 'review-prev': turnReview(-1);break
+    case 'review-next': turnReview(1);break
+    case 'reviews': show('reviews',{topic:button.dataset.topic || 'all'});break
+    case 'write-review': openReviewForm(button.dataset.topic,button.dataset.id);break
+    case 'delete-review': confirmReviewRemoval(button.dataset.id);break
     case 'lang': lang=inArabic()?'en':'ar'; save('language',lang); translate(); break
     case 'top':
     case 'discover': {

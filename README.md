@@ -11,6 +11,8 @@
   &nbsp; · &nbsp;
   <a href="https://zouq-gamma.vercel.app/?design=palm&amp;colour=black&amp;view=fit">اعرف مقاسك</a>
   &nbsp; · &nbsp;
+  <a href="https://zouq-gamma.vercel.app/#feedback">آراء الزبائن</a>
+  &nbsp; · &nbsp;
   <a href="https://zouq-gamma.vercel.app/?admin=products">لوحة التحكم</a>
   &nbsp; · &nbsp;
   <a href="docs/README.en.md">English guide</a>
@@ -60,6 +62,18 @@
 [![إدخال الطول والوزن لمعاينة التيشيرت واقتراح مقاس](docs/screenshots/fit-ar.jpg)](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=fit)
 
 [![غروب النخيل بمقاس XL على الموديل بزاوية 16 درجة](docs/screenshots/studio-ar.jpg)](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=360&size=XL)
+
+<div dir="rtl">
+
+## ذوق بعيونكم
+
+تصفّح [آراء الزبائن](https://zouq-gamma.vercel.app/#feedback) بالسحب أو بالأسهم واضغط على صورة البلوزة لفتح تفاصيلها. من «شاركنا رأيك» اختر تقييمًا من نجمة إلى خمس واكتب عن قطعة أو عن تجربة المتجر. الاسم والمقاس اختياريان.
+
+تظهر ستة أمثلة تحمل عبارة «رأي تجريبي». يتحدّث المتوسط مع كل إضافة أو تعديل أو حذف. يمكنك تصفية الآراء حسب القطعة والتقييم في «كل الآراء» أو في [تبويب الآراء في الإدارة](https://zouq-gamma.vercel.app/?admin=reviews). يرى كل زائر الأمثلة وما كتبه في متصفّحه فقط.
+
+</div>
+
+[![رأي تجريبي عن غروب النخيل بجانب صورة البلوزة ومقاسها](docs/screenshots/feedback-ar.jpg)](https://zouq-gamma.vercel.app/#feedback)
 
 <div dir="rtl">
 
@@ -117,6 +131,7 @@ npm test
 - [عارض الموديل](src/studio.js) و[الرسم ثلاثي الأبعاد](src/model.js) يستخدمان [مجسّم Mint](https://mint.gg/free-3d-models/man-in-casual-clothes) المتاح بترخيص [CC0](assets/studio/LICENSE.txt). صور ذوق منفصلة عن المجسّم.
 - [تقدير المقاس](src/fit.js) يحسب أبعادًا تقريبية للقطعة ويقارنها بجدول المقاسات قبل فحص المخزون.
 - [المجموعات والبحث](src/boutique.js) و[إدارة الواجهة](src/shop.js) يربطان الصفحات بتفاعلات المتسوّق.
+- [قسم الآراء](src/reviews.js) يعرض التقييمات ويُحدّثها في المتجر ولوحة التحكم. تغطّي [اختبارات الآراء](tests/reviews.cjs) الكتابة والتعديل والحذف والتصفية والمزامنة بين التبويبات.
 - [قواعد الشراء](src/commerce.js) تحسب الخصومات والتوصيل والكميات. يعرض [قسم الطلبات](src/orders.js) الحقيبة والإيصال والإدارة.
 - [لوحة التحكم](src/manager.js) و[محرّر البلوزات](src/editor.js) يستخدمان [بيانات المنتجات والصور المحلية](src/inventory.js).
 - [وصف المنتج](PRODUCT.md) و[دليل التصميم](DESIGN.md) يشرحان قرارات التصميم. تراخيص الخطوط مرفقة في [مجلّد الخطوط](assets/fonts).
