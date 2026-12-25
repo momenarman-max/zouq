@@ -117,9 +117,23 @@ function render() {
   const first = prev || sheet.querySelector('[data-do="return"], [data-do="close"]')
   first?.focus({preventScroll:true})
 }
+function closeDialog(dialog) {
+  if(dialog===sheet) {
+    // The native close event runs later. A reload immediately after dismissal
+    // must already have the storefront URL, even on a direct manager link.
+    const url=new URL(location.href)
+    if(url.searchParams.has('admin')) {
+      url.searchParams.delete('admin')
+      history.replaceState(null,'',url.href)
+    }
+    discardDraft(page())
+    stack.length=0
+  }
+  dialog.close()
+}
 function backPage() {
   if (page()?.type==='preview') return closePreview()
-  if (stack.length<2) return sheet.close()
+  if (stack.length<2) return closeDialog(sheet)
   const previous = stack.pop()
   discardDraft(previous)
   if (page().type==='preview') {
@@ -130,13 +144,12 @@ function backPage() {
   render()
 }
 sheet.addEventListener('cancel',e=>{e.preventDefault();backPage()})
-sheet.addEventListener('close',()=>{ discardDraft(page()); stack.length=0 })
 for (const dialog of [quick,sheet]) {
   dialog.addEventListener('click',e=>{
     if(e.target!==dialog) return
     if (dialog===sheet && page()?.type==='preview') return closePreview()
     const r=dialog.getBoundingClientRect()
-    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) dialog.close()
+    if(e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) closeDialog(dialog)
   })
 }
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -164,13 +177,13 @@ function openPreview() {
   if (!reduceMotion.matches) moveShirt(start)
 }
 function closePreview() {
-  if (reduceMotion.matches) return sheet.close()
+  if (reduceMotion.matches) return closeDialog(sheet)
   if (sheet.classList.contains('leaving')) return
   const flight = $('.solo').getAnimations().find(animation=>animation.id==='shirt-flight')
   sheet.classList.add('leaving')
   if (flight) flight.reverse()
   const motion = flight || moveShirt(shirtPose($('.hanger.current')),true)
-  motion.onfinish = ()=>sheet.close()
+  motion.onfinish = ()=>closeDialog(sheet)
 }
 function openProduct({i,colour,back,size,edit}) {
   remember(i)
@@ -491,7 +504,7 @@ document.addEventListener('click',event=>{
     case 'next': rail.move(1); break
     case 'flip': rail.flip(); break
     case 'product': openProduct(current); break
-    case 'close': (quick.open?quick:sheet).close(); break
+    case 'close': closeDialog(quick.open?quick:sheet); break
     case 'return': backPage(); break
     case 'collection': openGallery('all',button.dataset.theme);break
     case 'recent':
@@ -567,15 +580,7 @@ document.addEventListener('click',event=>{
 
 function openSharedDesign() {
   const params=new URLSearchParams(location.search)
-  if(params.has('admin')) {
-    openManager(params.get('admin'))
-    sheet.addEventListener('close',()=>{
-      params.delete('admin')
-      const query=params.toString()
-      history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash)
-    },{once:true})
-    return
-  }
+  if(params.has('admin')) return openManager(params.get('admin'))
   const i=collection.findIndex(item=>item.id===params.get('design'))
   if(i<0) return
   const {photos,back}=collection[i]
