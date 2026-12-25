@@ -8,7 +8,7 @@ Shoppers can open a print from the hanging rail, a curated collection, a saved l
 
 The owner provided 20 two-sided product shots and four reference frames. The 11 designs have 18 distinct colour combinations and two extra space-print shots. Keep the product art and proportions faithful.
 
-Every design, including a local addition, can be viewed on a rotating adult 3D model. The six sizes adjust the shirt width, hem and sleeves on the same body shape. The viewer and size guide share flat garment measurements. The preview illustrates relative fit and cannot predict an individual shopper's fit.
+Every design, including a local addition, can be viewed on a rotating adult 3D model. The six sizes adjust the shirt width, hem and sleeves. Optional height and weight change the model's stature and build. The viewer suggests a size from the same flat garment chart as the size guide, and labels stock alternatives separately. Body proportions and fit are estimates. The measurements stay in page memory until cleared or reloaded.
 
 ## Demo
 The owner requested an all-demo store. Prices, sizing and delivery choices are illustrative. Never contact a seller, collect payment or submit a real order. All confirmation screens must explicitly identify the simulation.

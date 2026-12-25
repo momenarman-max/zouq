@@ -18,7 +18,7 @@ async function test() {
     assert.equal(original.status,200)
     assert.equal(current.status,200)
     assert.deepEqual(await original.arrayBuffer(),await current.arrayBuffer())
-    for (const suite of ['store.cjs','commerce.cjs','manager.cjs','studio.cjs']) {
+    for (const suite of ['store.cjs','commerce.cjs','manager.cjs','studio.cjs','fit.cjs']) {
       const result = await promisify(execFile)(process.execPath,[join(__dirname,suite),url],{windowsHide:true})
       process.stdout.write(result.stdout)
     }

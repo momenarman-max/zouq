@@ -198,6 +198,13 @@ async function touchFallback(browser) {
   const large=await measureFit(stage,'XXL')
   assert.ok(large.waist>small.waist && large.hem>small.hem && large.cuff>small.cuff)
   assert.equal(small.head,large.head)
+  await p.locator('[data-measure]').tap()
+  await p.fill('#measure-height','185')
+  await p.fill('#measure-weight','92')
+  await p.waitForSelector('.studio-stage[data-wearing=XL]')
+  assert.ok(await p.locator('.height-marker').isVisible())
+  await p.locator('.measure-apply').tap()
+  assert.match(await p.locator('[data-suggestion]').textContent(),/XL/)
   // Chromium may suppress clicks immediately after a fast swipe. Exercise
   // the back button first, then rotate away from the selected 180° view.
   await p.locator('[data-angle="180"]').tap()
@@ -214,8 +221,8 @@ async function touchFallback(browser) {
       Number(document.querySelector('.angle-control input').value)>280 &&
       c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]===255
   })
-  assert.equal(await stage.getAttribute('data-wearing'),'XXL')
-  console.log('Touch rotation, animated size changes and the software 3D fallback passed.')
+  assert.equal(await stage.getAttribute('data-wearing'),'XL')
+  console.log('Touch rotation, body preview, animated size changes and the software 3D fallback passed.')
 }
 
 ;(async()=>{

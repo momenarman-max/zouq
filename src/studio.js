@@ -8,6 +8,7 @@ function studioView({i,colour}) {
       <img class="studio-mark" src="assets/zouq.svg" width="102" height="32" alt="ZOUQ">
       <div class="studio-floor"></div>
       <canvas aria-label="${escapeHTML(p[lang][0])} · 360°" role="img"></canvas>
+      <div class="height-marker" aria-hidden="true" hidden><span></span></div>
       <div class="studio-loading" role="status">${word('نجهّز الموديل…','Loading model…')}</div>
       <div class="studio-zoom">
         ${zoomButton(1,'plus',word('تكبير الطبعة','Zoom in'))}
@@ -28,6 +29,10 @@ function studioView({i,colour}) {
             ${Object.keys(p.photos).map(c=>`<button class="swatch ${c}" data-shade="${c}" aria-label="${text(c)}" title="${text(c)}" aria-pressed="${colour===c}"></button>`).join('')}
           </div>
         </div>
+      </div>
+      <div class="fit-advice">
+        <button data-suggestion hidden></button>
+        <button data-measure aria-controls="measure-form" aria-expanded="false">${icon('ruler')}<span></span></button>
       </div>
       <div class="studio-fit">
         <div class="fit-heading">
@@ -51,11 +56,12 @@ function studioView({i,colour}) {
       </div>
       <button class="primary studio-buy"><span></span>${icon('arrow')}</button>
       <p class="studio-note">${word('القياسات للتيشيرت المفرود. القَصّة على الموديل تقريبية.','Measured flat. Fit is approximate on this model.')}</p>
+      ${measureForm()}
     </div>
   </div>`
 }
 
-function openStudio() {
+function openStudio(startMeasuring=false) {
   const state=page()
   quick.className='studio'
   quick.innerHTML=studioView(state)
@@ -63,28 +69,48 @@ function openStudio() {
   const root=quick.firstElementChild
   const find=selector=>root.querySelector(selector)
   const stage=find('.studio-stage')
-  const slider=find('input')
+  const marker=find('.height-marker')
+  const slider=find('.angle-control input')
+  const form=find('.measure-form')
+  const measure=find('[data-measure]')
+  const suggestion=find('[data-suggestion]')
   const spin=find('.auto-spin')
   const hint=find('.studio-hint')
   const message=find('.studio-loading')
   let canvas=find('canvas')
   let angle=state.back?180:0,zoom=1,playing=false,drag=null
   let renderer,tile,frame=0,previousTime=0,loadId=0,disposed=false
-  let shownSize,fit,transition
+  let shownSize,fit,transition,target,draft,previousZoom
   const normalize=n=>(n%360+360)%360
   const alive=()=>!disposed && quick.open && root.isConnected
 
+  const stocked=size=>optionAvailable(state.i,state.colour,size)
   function showFit() {
-    // Show M by default without selecting a size in the order until the
-    // shopper chooses a button or explicitly continues with that size.
-    const stocked=size=>optionAvailable(state.i,state.colour,size)
-    const size=[state.size,'M','L','S','XL','XS','XXL'].find(s=>s && stocked(s))
-    const next=size || 'M'
+    // The preview can change as the shopper types. Only explicit choices
+    // should change the selected product size.
+    const profile=draft || shopperFit
+    const preferred=profile?.ranked || ['M','L','S','XL','XS','XXL']
+    const recommended=preferred[0]
+    const size=!draft && state.size && stocked(state.size)?state.size:preferred.find(stocked)
+    const next=size || recommended
+    marker.hidden=!profile
+    marker.firstElementChild.textContent=profile?profile.height+word(' سم',' cm'):''
+    measure.querySelector('span').textContent=profile
+      ? word('تعديل القياسات','Edit measurements')
+      : word('اعرف مقاسك بالطول والوزن','Find my size by height and weight')
+    suggestion.hidden=!profile
+    suggestion.disabled=!stocked(recommended)
+    if(profile) {
+      const advice=profile.outside?word('أقرب مقاس','Closest size'):word('نقترح','Suggested')
+      suggestion.textContent=advice+' '+recommended+(suggestion.disabled?word(' · نفد',' · Sold out'):'')
+    }
+    if(draft) showEstimate(recommended,size)
     canvas.setAttribute('aria-label',collection[state.i][lang][0]+' · '+text(state.colour)+' · '+next+' · 360°')
     const {width,length}=sizeChart[next]
     root.querySelectorAll('[data-fit]').forEach(el=>{
       el.disabled=!stocked(el.dataset.fit)
       el.setAttribute('aria-pressed',el.dataset.fit===size)
+      el.classList.toggle('suggested',!!profile && el.dataset.fit===recommended)
     })
     find('.fit-measures').textContent=size
       ? word(`العرض ${width} سم · الطول ${length} سم`,`Width ${width} cm · Length ${length} cm`)
@@ -92,13 +118,16 @@ function openStudio() {
     find('.studio-buy span').textContent=size
       ? word(`تابع بمقاس ${size}`,`Continue with ${size}`)
       : word('تفاصيل القطعة','Product details')
-    if(shownSize===next) return
+    const cut=modelFit(next,profile)
+    if(!form.hidden) cut.personal=1
+    if(shownSize===next && cut.frame===target.frame && cut.stature===target.stature && cut.personal===target.personal) return
+    target=cut
     shownSize=next
     if(tile && fit && !reduceMotion.matches) {
       transition={from:fit,start:performance.now()}
     } else {
       transition=null
-      fit=sizeChart[next]
+      fit=target
     }
     schedule()
   }
@@ -107,14 +136,14 @@ function openStudio() {
     if(!alive() || !renderer || !tile) return
     if(transition) {
       const {from,start}=transition
-      const to=sizeChart[shownSize]
       const t=Math.max(0,(time-start)/260)
       if(t<1 && !reduceMotion.matches) {
         const ease=t*t*(3-2*t)
-        fit={width:from.width+(to.width-from.width)*ease,length:from.length+(to.length-from.length)*ease}
+        fit={}
+        for(const key in target) fit[key]=from[key]+(target[key]-from[key])*ease
         schedule()
       } else {
-        fit=to
+        fit=target
         transition=null
       }
     }
@@ -134,7 +163,12 @@ function openStudio() {
       canvas.width=width
       canvas.height=height
     }
-    renderer.draw(angle*Math.PI/180,zoom,fit.width/sizeChart.M.width-1,fit.length/sizeChart.M.length-1)
+    renderer.draw(angle*Math.PI/180,zoom,fit)
+    if(zoom===0 && !marker.hidden) {
+      const view=studioCamera(width/height,zoom,fit)
+      marker.style.height=(1.907*(1+fit.stature)*view.y*50)+'%'
+      marker.style.bottom=(50-(.958+view.centre)*view.y*50)+'%'
+    }
     stage.dataset.wearing=transition?'':shownSize
     stage.dataset.ready='true'
     stage.setAttribute('aria-busy','false')
@@ -171,6 +205,80 @@ function openStudio() {
     find('[data-zoom="-1"]').disabled=zoom===0
     schedule()
   }
+
+  const heightField=find('#measure-height'),weightField=find('#measure-weight')
+  const feedback=find('#measure-message')
+  const apply=find('.measure-apply')
+  function showEstimate(recommended,availableSize) {
+    let result=draft.outside
+      ? word(`أقرب مقاس ${recommended} · راجع دليل المقاسات`,`Closest size ${recommended} · Check the size guide`)
+      : word(`نقترح مقاس ${recommended}`,`Suggested size ${recommended}`)
+    if(!stocked(recommended)) result+=word(' · نفد بهذا اللون',' · Sold out in this colour')
+    feedback.textContent=result
+    apply.textContent=availableSize
+      ? word(`جرّب مقاس ${availableSize}`,`Try size ${availableSize}`)
+      : word('اعرض على الموديل','Preview on model')
+  }
+  function previewMeasurements(validate=false) {
+    const height=measurementNumber(heightField.value)
+    const weight=measurementNumber(weightField.value)
+    const badHeight=!(height>=130 && height<=220)
+    const badWeight=!(weight>=35 && weight<=200)
+    const valid=!badHeight && !badWeight
+    heightField.setAttribute('aria-invalid',validate && badHeight)
+    weightField.setAttribute('aria-invalid',validate && badWeight)
+    feedback.classList.toggle('invalid',validate && !valid)
+    draft=valid?estimateFit(height,weight):null
+    if(!valid) {
+      feedback.textContent=!validate?'':badHeight
+        ? word('أدخل طولًا بين 130 و220 سم.','Enter a height from 130 to 220 cm.')
+        : word('أدخل وزنًا بين 35 و200 كغ.','Enter a weight from 35 to 200 kg.')
+      apply.textContent=word('اعرض المقاس المقترح','Find my size')
+      if(validate) (badHeight?heightField:weightField).focus()
+    }
+    showFit()
+  }
+  function measurements(open) {
+    form.hidden=!open
+    root.classList.toggle('measuring',open)
+    measure.setAttribute('aria-expanded',open)
+    find('.studio-panel').scrollTop=0
+    if(open) {
+      previousZoom=zoom
+      changeZoom(-2)
+      hint.hidden=true
+      if(playing) autoplay(false)
+      heightField.value=shopperFit?.height ?? ''
+      weightField.value=shopperFit?.weight ?? ''
+      find('[data-measure-clear]').hidden=!shopperFit
+      previewMeasurements()
+      heightField.focus()
+    } else {
+      form.reset()
+      draft=null
+      changeZoom(previousZoom-zoom)
+      showFit()
+      measure.focus({preventScroll:true})
+    }
+  }
+  form.addEventListener('input',()=>previewMeasurements())
+  form.addEventListener('submit',event=>{
+    event.preventDefault()
+    previewMeasurements(true)
+    if(!draft) return
+    shopperFit=draft
+    const size=draft.ranked.find(stocked)
+    if(size) chooseSize(size)
+    measurements(false)
+  })
+  function cancelStudio(event) {
+    // Deep links can open both dialogs in the same browser dismissal group.
+    // Dismiss just the measurement form or viewer, leaving the product open.
+    event.preventDefault()
+    if(form.hidden) quick.close()
+    else measurements(false)
+  }
+  quick.addEventListener('cancel',cancelStudio)
   function useCanvas(mesh) {
     // A canvas which created a WebGL context cannot be reused for Canvas 2D.
     const replacement=canvas.cloneNode(false)
@@ -224,6 +332,7 @@ function openStudio() {
   window.addEventListener('storage',refreshStock)
   function cleanup() {
     disposed=true
+    quick.removeEventListener('cancel',cancelStudio)
     cancelAnimationFrame(frame)
     observer.disconnect()
     window.removeEventListener('storage',refreshStock)
@@ -255,7 +364,8 @@ function openStudio() {
   }
   for(const event of ['pointerup','pointercancel','lostpointercapture']) stage.addEventListener(event,release)
   root.addEventListener('keydown',e=>{
-    if(e.target===slider || e.altKey || e.metaKey || e.ctrlKey) return
+    if(e.key==='Escape' && !e.isComposing) return cancelStudio(e)
+    if(e.target.matches('input') || e.altKey || e.metaKey || e.ctrlKey) return
     if(['ArrowRight','ArrowLeft'].includes(e.key)) {
       e.preventDefault()
       turn(normalize(angle+(e.key==='ArrowRight'?15:-15)))
@@ -265,6 +375,16 @@ function openStudio() {
     const button=e.target.closest('button')
     if(!button) return
     const d=button.dataset
+    if(button===measure) measurements(true)
+    if(d.measureCancel!==undefined) measurements(false)
+    if(d.measureClear!==undefined) {
+      shopperFit=null
+      measurements(false)
+    }
+    if(button===suggestion) {
+      chooseSize(shopperFit.ranked[0])
+      showFit()
+    }
     if(button===spin) {hint.hidden=true;autoplay(!playing)}
     if(d.angle!==undefined) turn(Number(d.angle))
     if(d.zoom) {hint.hidden=true;changeZoom(Number(d.zoom))}
@@ -296,5 +416,6 @@ function openStudio() {
   showFit()
   autoplay(false)
   changeZoom(0)
+  if(startMeasuring) measurements(true)
   dress()
 }

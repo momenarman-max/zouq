@@ -21,9 +21,15 @@ Choose **On model 360°** from a hanger preview or the product page. Open [Palm 
 
 Compare [XS](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=360&size=XS) and [XXL](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=360&size=XXL). Changing size adjusts the width, length and sleeves without moving the camera. The viewer shows flat garment measurements in centimetres. Choose **Continue with** to take the displayed size to the product page. Crossed-out sizes are sold out in the current colour.
 
+### Find my size
+
+Select [Find my size](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=fit) on a product or enter measurements in the 360° viewer. The demo accepts heights from 130 to 220 cm and weights from 35 to 200 kg. The full-length preview updates as you type. Choose **Try size** to compare sizes on the same body. If the suggested size sells out, the viewer identifies it and shows the closest available option in that colour.
+
+[![Height and weight entry and a size estimate](screenshots/fit-en.jpg)](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=fit)
+
 [![Space Division in S on the model, seen from behind](screenshots/studio-en.jpg)](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=360&size=S)
 
-Fit and print placement are approximate on a single body shape. Compare the size guide with a tee that fits you. For custom designs, upload one centred, straight-on photo per side.
+The demo estimates proportions and fit. People of the same height and weight can have different shoulders and chest measurements. Compare the guide with a tee that fits you. The page keeps measurements in memory across designs. Clear them under **Edit measurements** or reload the page. They stay out of orders, product links and browser storage. For custom designs, upload one centred, straight-on photo per side.
 
 The shop loads the [Mint model](https://mint.gg/free-3d-models/man-in-casual-clothes) from a local [CC0 asset](../assets/studio/LICENSE.txt) on first use. [Model rendering](../src/model.js) uses WebGL with a Canvas 2D software fallback. [The viewer](../src/studio.js) switches designs without downloading the model again on the same page.
 
@@ -58,7 +64,7 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs four browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
+`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs five browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
 
 | File | Coverage |
 | --- | --- |
@@ -66,6 +72,7 @@ npm test
 | [commerce.cjs](../tests/commerce.cjs) | Size availability, discounts, delivery, checkout privacy, status changes across tabs, cancellation and reorder |
 | [manager.cjs](../tests/manager.cjs) | Product creation and edits, uploads, reload, size counts, order filters, historic receipts and responsive layouts |
 | [studio.cjs](../tests/studio.cjs) | Rendered width, hem and cuff across six sizes, selection, rotation, prints, colours, zoom, playback, touch, software fallback and all 18 original variants in Chromium |
+| [fit.cjs](../tests/fit.cjs) | Height and build in the rendered image, input validation, recommendations, stock, bag selection and measurement privacy |
 
 The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pushes to `main`. Vercel builds `main` with `node build.cjs` and serves `dist/`. To build without running tests, use `npm run build`.
 
@@ -74,6 +81,7 @@ The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pu
 | Location | What to change |
 | --- | --- |
 | [Catalog](../src/catalog.js) and [product photos](../assets/products/) | Shared `sizeChart` in centimetres, bilingual copy, prices and the 20 original two-sided photos for 11 designs |
+| [Fit estimates](../src/fit.js) | Demo calibration, comparison of estimated flat dimensions with the size chart and garment ease |
 | [Garments](../src/garments.js) and [rail](../src/rail.js) | SVG clipping, front and back artwork, movement and gestures |
 | [Boutique](../src/boutique.js), [views](../src/views.js) and [shop](../src/shop.js) | Collections, search, product screens, interactions and browser storage |
 | [Commerce](../src/commerce.js) and [orders](../src/orders.js) | Availability, totals, shipping, discount, receipts and demo inventory |

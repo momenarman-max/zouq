@@ -104,7 +104,10 @@ function productPage() {
         <div class="palette"><span>${word('اللون','Colour')}</span><span id="shade-name">${text(colour)}</span>
           <div class="swatches">${Object.keys(product.photos).map(c=>`<button class="swatch ${c}" data-do="colour" aria-label="${text(c)}" aria-pressed="${c===colour}" data-colour="${c}"></button>`).join('')}</div>
         </div>
-        <div class="size-row"><span>${word('المقاس','Size')}</span><button class="size-guide" data-do="guide">${icon('ruler')}${word('دليل المقاسات','Size guide')}</button></div>
+        <div class="size-row"><span>${word('المقاس','Size')}</span>
+          <button class="size-guide fit-link" data-do="measure" aria-haspopup="dialog">${icon('account')}${word('اعرف مقاسك','Find my size')}</button>
+          <button class="size-guide" data-do="guide">${icon('ruler')}${word('دليل المقاسات','Size guide')}</button>
+        </div>
         <div class="sizes" dir="ltr" role="group" aria-label="${word('المقاس','Size')}">
           ${sizeButtons(i,colour,size)}
         </div>
