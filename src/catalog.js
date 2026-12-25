@@ -58,6 +58,15 @@ const collection = [
     en: ['Space Division', 'A tiny helmet on the front and a moon mission on the back.', 'An astronaut and distant planets frame the ZOUQ name like photographs in a mission log. On the chest, a small helmet doubles as the crew badge.']
   }
 ];
-const sizes = ['XS','S','M','L','XL','XXL'];
+// Flat garment measurements in cm, shared by the size guide and 360° fitting room.
+const sizeChart = {
+  XS: {width:48, length:66},
+  S:  {width:51, length:68},
+  M:  {width:54, length:70},
+  L:  {width:57, length:72},
+  XL: {width:60, length:74},
+  XXL:{width:63, length:76}
+}
+const sizes = Object.keys(sizeChart)
 const shots = ['22-22','22-27','22-30','22-32','22-34','22-36','22-38','22-40','22-42','22-44','22-46','22-48','22-51','22-53','22-54','22-57','22-59','23-01','23-02','23-04'];
 const photoURL = n => 'assets/products/photo_2026-06-16_03-' + shots[n-1] + '.jpg';

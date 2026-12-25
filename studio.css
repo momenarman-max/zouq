@@ -38,6 +38,11 @@
 .studio-shades { display: flex; align-items: center; margin-top: 30px; padding-block: 16px; border-block: 1px solid var(--color-rule); gap: 8px; }
 .studio-shades > span { font-size: .94rem; }
 .studio-shades strong { font-weight: 500; }
+.studio-fit { margin-top: 18px; }
+.fit-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-bottom: 10px; font-size: .94rem; }
+.fit-measures { font-size: .87rem; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.studio-fit .sizes { gap: 6px; font: 500 .94rem var(--font-english); }
+.studio-fit .sizes button { min-height: 44px; padding: 0; }
 .angle-control { display: flex; align-items: center; gap: 12px; margin-block: 20px 6px; }
 .angle-control output { flex: none; min-width: 44px; text-align: end; font: 500 1.05rem var(--font-english); font-variant-numeric: tabular-nums; }
 .angle-control input { appearance: none; flex: 1; min-width: 0; height: 42px; padding: 0; margin: 0; cursor: ew-resize; background: linear-gradient(to right,var(--color-ink) var(--progress),var(--color-rule) var(--progress)) center / 100% 3px no-repeat; touch-action: none; }
@@ -52,11 +57,13 @@
 .studio-buy .icon { width: 19px; }
 .studio-buy:dir(rtl) .icon { transform: scaleX(-1); }
 .studio-note { margin: 14px 0 0; color: var(--color-muted); text-align: center; font-size: .81rem; line-height: 1.65; }
-@media (max-height:700px) {
+@media (max-height:760px) {
   .preview-caption .photo-actions { margin-top: 6px; }
   .studio-panel { padding-block: 60px 20px; }
   .studio-title h2 { margin-top: 8px; }
   .studio-shades { margin-top: 14px; padding-block: 8px; }
+  .studio-fit { margin-top: 12px; }
+  .fit-heading { margin-bottom: 6px; }
   .angle-control { margin-top: 8px; }
   .studio-buy { margin-top: 18px; }
 }
@@ -86,6 +93,8 @@
   .studio-title > span, .studio-shades > span { display: none; }
   .studio-title .price { font-size: 1.1rem; }
   .studio-shades { border: none; margin: 0; padding: 0; }
+  .studio-fit { margin: 12px 0 3px; }
+  .fit-heading { margin-bottom: 6px; }
   .angle-control { margin: 2px 0 5px; }
   .studio-buy { margin-top: 16px; min-height: 48px; }
   .studio-note { font-size: .76rem; margin-top: 10px; }
@@ -94,9 +103,14 @@
   .studio-panel { padding-block: 12px; }
   .studio-title h2 { font-size: 1.12rem; }
   .studio-title .price { font-size: 1rem; }
+  .studio-fit { margin: 6px 0 0; }
+  .fit-heading { margin-bottom: 4px; font-size: .87rem; }
+  .fit-measures { font-size: .8rem; }
+  .angle-control { margin-block: 0 2px; }
   .studio-note { line-height: 1.4; margin-top: 8px; }
   .studio-buy { margin-top: 12px; min-height: 44px; }
-  .studio-hint, .studio-zoom { bottom: 10px; }
+  .studio-hint { bottom: 6px; padding: 5px 10px; font-size: .72rem; }
+  .studio-zoom { bottom: 10px; }
 }
 @media (max-width:365px) {
   .photo-actions { gap: 5px; }
@@ -104,6 +118,7 @@
   .photo-actions .on-model { padding-inline: 9px; font-size: .82rem; }
   .photo-actions .on-model .icon { width: 18px; }
   .studio-panel { padding-inline: 14px; }
+  .studio-fit .sizes { gap: 4px; font-size: .87rem; }
   .spin-options button { font-size: .84rem; }
 }
 @media (max-height:510px) and (min-width:400px) {
@@ -115,18 +130,24 @@
 @media (max-height:540px) and (min-width:455px) and (orientation:landscape) {
   #quick.studio { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
   .fitting-room { grid-template-columns: minmax(0,1.15fr) minmax(265px,1fr); grid-template-rows: 100%; }
-  .studio-panel { padding: 32px 20px 14px; }
+  .studio-panel { padding: 10px 20px; }
   .studio-title > span, .studio-shades > span, .studio-note { display: none; }
   .studio-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .studio-title h2 { font-size: 1.1rem; }
+  .studio-title h2 { font-size: 1.1rem; margin-block: 0 2px; }
   .studio-title .price { font-size: 1rem; }
   .studio-shades { padding: 0; border: 0; }
-  .fitting-room > [data-do=close] { top: 6px; inset-inline-end: 10px; }
-  .studio-hint { display: none; }
+  .studio-fit { margin: 8px 0 0; }
+  .fit-heading { margin-bottom: 4px; font-size: .86rem; }
+  .fit-measures { font-size: .8rem; }
+  .studio-buy { margin-top: 10px; min-height: 44px; }
+  .angle-control { margin-block: 0 3px; }
+  .fitting-room > [data-do=close] { top: 6px; inset-inline-start: 10px; inset-inline-end: auto; }
+  .studio-hint, .studio-mark { display: none; }
 }
 @media (max-height:540px) and (max-width:640px) and (orientation:landscape) {
-  .studio-mark { display: none; }
-  .studio-panel { padding: 48px 12px 10px; }
+  .studio-panel { padding: 8px 12px; }
+  .studio-fit .sizes { gap: 3px; font-size: .82rem; }
+  .fit-measures { font-size: .75rem; }
   .studio-buy { padding-inline: 12px; }
   .studio-title h2 { font-size: 1rem; }
   .spin-options button { font-size: .81rem; gap: 5px; }

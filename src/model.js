@@ -24,13 +24,45 @@ async function readModel() {
   const image=gltf.images[0]
   const src=URL.createObjectURL(new Blob([buffer(image.bufferView,Uint8Array)],{type:image.mimeType}))
   try {
-    return {pos:attribute('POSITION'),norm:attribute('NORMAL'),uv:attribute('TEXCOORD_0'),
+    const pos=attribute('POSITION')
+    return {pos,grade:shirtGrade(pos),norm:attribute('NORMAL'),uv:attribute('TEXCOORD_0'),
       indices,skin:await textureImage(src)}
   } finally { URL.revokeObjectURL(src) }
 }
 function studioModel() {
   studioAsset??=readModel().catch(error=>{studioAsset=null;throw error})
   return studioAsset
+}
+
+// The base mesh wears M. Build one displacement field in its local coordinates.
+// Width grades X and Z, length grades Y. The shirt shares vertices with the
+// jeans and arms, so taper each seam instead of cutting the mesh there.
+function shirtGrade(pos) {
+  function smooth(lo,hi,value) {
+    const t=Math.min(1,Math.max(0,(value-lo)/(hi-lo)))
+    return t*t*(3-2*t)
+  }
+  const grade=new Float32Array(pos.length)
+  for(let i=0;i<pos.length;i+=3) {
+    const x=pos[i],y=pos[i+1],z=pos[i+2],side=Math.abs(x)
+    if(y<-.18 || y>.68) continue
+    const shoulder=(1-smooth(.49,.68,y))*(1-smooth(.53,.59,y)*(1-smooth(.085,.15,side)))
+    const sleeve=smooth(.188,.224,side-.18*Math.max(0,.30-y))
+    const cuff=.35+.30*(side-.19)
+    const seam=y-cuff
+    const arm=sleeve*shoulder*smooth(-.145,.002,seam)
+    const flare=sleeve*shoulder*smooth(0,.009,seam)
+    const torso=(1-sleeve)*shoulder
+    const edge=smooth(.003,.012,y)
+    const hem=torso*(.31*smooth(-.10,.004,y)+.69*edge)
+    // Most extra fabric hangs at the side seams and waist. Keep the collar
+    // pinned and give each sleeve its own centreline and sloping opening.
+    const ease=(.46+.54*smooth(.08,.19,side))*(.81+.19*smooth(.01,.12,y)-.29*smooth(.19,.45,y))
+    grade[i]=x*ease*hem+Math.sign(x)*(.073*arm+Math.max(0,side-.235)*1.18*flare)
+    grade[i+1]=-(.665-y)*(torso*Math.min(1,(y+.18)/.189)+1.20*arm)
+    grade[i+2]=(z+.016)*.76*torso*edge+(z+.074)*1.20*flare
+  }
+  return grade
 }
 
 // Use the very same collar and hem measurements as the hanger. Each half of
@@ -104,9 +136,9 @@ function studioCamera(aspect,zoom) {
 
 // Orthographic turntable about the spine. Lighting stays fixed in the studio.
 const studioVertex=`
-  attribute vec3 position, normal;
+  attribute vec3 position, normal, grade;
   attribute vec2 uv;
-  uniform vec2 turn;
+  uniform vec2 turn, fit;
   uniform vec3 camera;
   varying vec3 body;
   varying vec2 tex;
@@ -115,12 +147,14 @@ const studioVertex=`
     return vec2(dot(p,turn),dot(p,vec2(-turn.y,turn.x)));
   }
   void main() {
+    // Sample the print in the original shirt coordinates at every size.
     body=position;
     tex=uv;
-    vec2 r=rotate(position.xz+vec2(0.,.013));
+    vec3 fitted=position+grade*fit.xyx;
+    vec2 r=rotate(fitted.xz+vec2(0.,.013));
     vec2 n=rotate(normal.xz);
     facing=vec3(n.x,normal.y,n.y);
-    gl_Position=vec4(r.x*camera.x,(position.y-camera.z)*camera.y,-r.y,1.);
+    gl_Position=vec4(r.x*camera.x,(fitted.y-camera.z)*camera.y,-r.y,1.);
   }`
 const studioFragment=`
   precision highp float;
@@ -173,7 +207,7 @@ function webglModel(gl,mesh) {
     gl.bindBuffer(target,buffer)
     gl.bufferData(target,data,gl.STATIC_DRAW)
   }
-  for (const [key,data,width] of [['position',mesh.pos,3],['normal',mesh.norm,3],['uv',mesh.uv,2]]) {
+  for (const [key,data,width] of [['position',mesh.pos,3],['grade',mesh.grade,3],['normal',mesh.norm,3],['uv',mesh.uv,2]]) {
     const location=gl.getAttribLocation(program,key)
     upload(data)
     gl.enableVertexAttribArray(location)
@@ -181,7 +215,7 @@ function webglModel(gl,mesh) {
   }
   upload(mesh.indices,gl.ELEMENT_ARRAY_BUFFER)
   const uniform=key=>gl.getUniformLocation(program,key)
-  const camera=uniform('camera'),turn=uniform('turn'),cotton=uniform('cotton')
+  const camera=uniform('camera'),turn=uniform('turn'),cotton=uniform('cotton'),fit=uniform('fit')
   const textures=[gl.createTexture(),gl.createTexture()]
   function texture(i,image) {
     gl.activeTexture(gl.TEXTURE0+i)
@@ -201,12 +235,13 @@ function webglModel(gl,mesh) {
       texture(1,tile)
       gl.uniform3fv(cotton,white?[.937,.934,.93]:[.099,.097,.103])
     },
-    draw(angle,zoom) {
+    draw(angle,zoom,width,length) {
       const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight
       const view=studioCamera(w/h,zoom)
       gl.viewport(0,0,w,h)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
       gl.uniform3f(camera,view.x,view.y,view.centre)
+      gl.uniform2f(fit,width,length)
       gl.uniform2f(turn,Math.cos(angle),Math.sin(angle))
       gl.drawElements(gl.TRIANGLES,mesh.indices.length,gl.UNSIGNED_SHORT,0)
     },
@@ -220,7 +255,7 @@ function webglModel(gl,mesh) {
 
 // Browsers without WebGL still get the same mesh, two-sided artwork and free
 // rotation. Rasterise the visible triangles at a lower resolution while moving.
-function canvasModel(canvas,{pos,norm,uv,indices,skin}) {
+function canvasModel(canvas,{pos,grade,norm,uv,indices,skin}) {
   const context=canvas.getContext('2d')
   const temp=document.createElement('canvas')
   temp.width=skin.width
@@ -231,7 +266,7 @@ function canvasModel(canvas,{pos,norm,uv,indices,skin}) {
   temp.width=temp.height=1
   const vertices=new Float32Array(pos.length/3*4)
   let print,base,pixels,depth
-  function draw(angle,zoom) {
+  function draw(angle,zoom,width,length) {
     const w=canvas.width,h=canvas.height
     const view=studioCamera(w/h,zoom)
     const scale=view.y*h/2
@@ -244,10 +279,10 @@ function canvasModel(canvas,{pos,norm,uv,indices,skin}) {
     out.fill(0)
     depth.fill(-1)
     for(let i=0,k=0;i<pos.length;i+=3,k+=4) {
-      const Z=pos[i+2]+.013
-      vertices[k]=w/2+(cos*pos[i]+sin*Z)*scale
-      vertices[k+1]=h/2-(pos[i+1]-view.centre)*scale
-      vertices[k+2]=cos*Z-sin*pos[i]
+      const X=pos[i]+grade[i]*width,Y=pos[i+1]+grade[i+1]*length,Z=pos[i+2]+grade[i+2]*width+.013
+      vertices[k]=w/2+(cos*X+sin*Z)*scale
+      vertices[k+1]=h/2-(Y-view.centre)*scale
+      vertices[k+2]=cos*Z-sin*X
       const nx=norm[i]*cos+norm[i+2]*sin,ny=norm[i+1],nz=norm[i+2]*cos-norm[i]*sin
       vertices[k+3]=.53+.08*ny+.51*Math.max(0,-.485*nx+.6*ny+.635*nz)+.18*Math.max(0,.76*nx+.325*ny+.57*nz)
     }
@@ -261,9 +296,8 @@ function canvasModel(canvas,{pos,norm,uv,indices,skin}) {
       const right=Math.min(w-1,Math.max(v[a],v[b],v[c]))
       const top=Math.max(0,Math.ceil(Math.min(v[a+1],v[b+1],v[c+1])))
       const bottom=Math.min(h-1,Math.max(v[a+1],v[b+1],v[c+1]))
+      const pa=indices[i]*3,pb=indices[i+1]*3,pc=indices[i+2]*3
       for(let y=top;y<=bottom;y++) {
-        const bodyY=view.centre+(h/2-y)/scale
-        const ty=Math.floor((.666-bodyY)/.667*768)
         for(let x=left;x<=right;x++) {
           const s=((x-v[a])*y2-(y-v[a+1])*x2)/area
           const t=((y-v[a+1])*x1-(x-v[a])*y1)/area
@@ -277,9 +311,11 @@ function canvasModel(canvas,{pos,norm,uv,indices,skin}) {
           const offset=4*(tx+skin.width*row)
           let r=map[offset],g=map[offset+1],blue=map[offset+2]
           let light=v[a+3]*u+v[b+3]*s+v[c+3]*t
+          const bodyY=pos[pa+1]*u+pos[pb+1]*s+pos[pc+1]*t
           if(g>r+4 && g>blue+4 && bodyY<.725 && bodyY>-.035) {
-            const back=z<-.005
-            const objectX=cos*(x-w/2)/scale-sin*z
+            const back=pos[pa+2]*u+pos[pb+2]*s+pos[pc+2]*t<-.018
+            const objectX=pos[pa]*u+pos[pb]*s+pos[pc]*t
+            const ty=Math.floor((.666-bodyY)/.667*768)
             const col=Math.floor(512*(.5+objectX*(back?-1:1)/.342))
             light*=Math.min(1.15,.48+1.11*g/255)
             r=g=blue=base

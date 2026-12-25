@@ -137,8 +137,8 @@ function backPage() {
   const previous = stack.pop()
   discardDraft(previous)
   if (page().type==='preview') {
-    const {i,colour,back} = previous
-    Object.assign(page(),{colour,back})
+    const {i,colour,back,size} = previous
+    Object.assign(page(),{colour,back,size})
     rail.select(i,colour,back)
   }
   render()
@@ -198,14 +198,24 @@ function chooseColour(colour) {
   state.colour=colour
   const number=collection[state.i].photos[colour]
   $('#picture').innerHTML=bothSides(number)
+  if (!optionAvailable(state.i,colour,state.size)) state.size=undefined
   if (state.type==='product') {
     $('#shade-name').textContent=text(colour)
-    if (!optionAvailable(state.i,colour,state.size)) state.size=undefined
     $('.sizes').innerHTML=sizeButtons(state.i,colour,state.size)
     $('#availability').textContent=stockMessage(state.i,colour,state.size)
   }
   updatePressed('colour',colour)
   updatePhoto()
+}
+function chooseSize(size) {
+  const state=page()
+  if(!optionAvailable(state.i,state.colour,size)) return
+  state.size=size
+  if(state.type==='product') {
+    updatePressed('size',size)
+    $('#availability').textContent=stockMessage(state.i,state.colour,size)
+    $('#issue').textContent=''
+  }
 }
 function updatePhoto() {
   const {i,colour,back}=page()
@@ -341,6 +351,7 @@ window.addEventListener('storage',event=>{
     if(changed) rail.sync()
     for (const entry of stack) {
       if(entry.order) entry.order=ledger.orders.find(o=>o.id===entry.order.id) || entry.order
+      if(entry.size && !optionAvailable(entry.i,entry.colour,entry.size)) entry.size=undefined
     }
     storefront()
     if (!page()) return
@@ -369,7 +380,10 @@ window.addEventListener('storage',event=>{
     coupon=bag.length>0 && load('coupon',false)===true
     counters()
     if (page()?.type==='bag') render()
-    if (page()?.type==='checkout' || page()?.edit!==undefined) showBag()
+    if (page()?.type==='checkout' || page()?.edit!==undefined) {
+      if(quick.open) quick.close()
+      showBag()
+    }
   }
 })
 async function shareProduct() {
@@ -504,7 +518,7 @@ document.addEventListener('click',event=>{
     case 'prev': rail.move(-1); break
     case 'next': rail.move(1); break
     case 'flip': rail.flip(); break
-    case 'product': openProduct(current); break
+    case 'product': openProduct(page()?.type==='preview'?page():current); break
     case 'close': closeDialog(quick.open?quick:sheet); break
     case 'return': backPage(); break
     case 'collection': openGallery('all',button.dataset.theme);break
@@ -546,12 +560,7 @@ document.addEventListener('click',event=>{
       chooseColour(button.dataset.colour)
       if ($('#issue')) $('#issue').textContent=''
       break
-    case 'size':
-      page().size=button.dataset.size
-      updatePressed('size',page().size)
-      $('#availability').textContent=stockMessage(page().i,page().colour,page().size)
-      $('#issue').textContent=''
-      break
+    case 'size': chooseSize(button.dataset.size); break
     case 'guide':
     case 'enlarge':
       quick.className=button.dataset.do
@@ -589,6 +598,10 @@ function openSharedDesign() {
   const colour=Object.hasOwn(photos,selected)?selected:Object.keys(photos)[0]
   rail.select(i,colour,!!back)
   openProduct({i,colour,back:!!back})
-  if(params.get('view')==='360') openStudio()
+  if(params.get('view')==='360') {
+    const size=params.get('size')
+    if(sizes.includes(size)) chooseSize(size)
+    openStudio()
+  }
 }
 openSharedDesign()

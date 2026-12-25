@@ -108,7 +108,7 @@ Round primary actions, filters and face controls into pills. Use circles for arr
 - **Rail** — `src/rail.js` coordinates dragging, arrows and position markers. Reverse navigation with the page direction. Keep the shirt geometry in `src/garments.js` independent of language.
 - **Collection** — Pair bilingual search with colour, collection, available size and price sorting. Use the supplied prints in both the editorial panels and product tiles.
 - **Inspection** — `src/views.js` groups zoom, front and back, swatches and six sizes. Show the selected swatch with a ring. Keep size labels and prices left to right.
-- **360°** — Pair the on-model button with the front and back controls. Keep the orbit direction physical in both languages. Start with the selected side facing the shopper. Only spin automatically after a shopper starts playback.
+- **360°** — Pair the on-model button with the front and back controls. Start at the selected side and size. Keep the orbit direction physical in both languages. Show garment measurements alongside the six sizes and keep the angle and zoom stable while the cut changes. Respect reduced motion and start playback only on request.
 - **Bag and orders** — Keep the bag and tracking in end drawers. Checkout places the form and summary side by side on desktop and stacks them on mobile. Keep the simulation explicit.
 - **Demo manager** — Use a full-width workspace for product, order and inventory lists. Pair each colour’s photo previews with its size counts. Keep the save action visible and stack editor sections on narrow screens.
 

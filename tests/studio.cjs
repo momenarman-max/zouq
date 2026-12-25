@@ -3,6 +3,38 @@ const assert=require('node:assert/strict')
 const engine=process.env.ENGINE || 'chromium'
 const url=process.argv[2] || 'http://127.0.0.1:4173/'
 
+// Sample the rendered black tee at the default torso zoom. This catches a
+// change of label, print scale, or camera distance in place of a new cut.
+async function measureFit(stage,size) {
+  await stage.page().waitForSelector('.studio-stage[data-wearing='+size+']')
+  return stage.evaluate(el=>{
+    const src=el.querySelector('canvas')
+    const strip=document.createElement('canvas')
+    const w=strip.width=Math.round(600*src.width/src.height)
+    const h=strip.height=600
+    const ctx=strip.getContext('2d')
+    ctx.drawImage(src,0,0,w,h)
+    const px=ctx.getImageData(0,0,w,h).data
+    const mid=Math.floor(w/2)
+    // The waist is separated from the arms by transparent pixels.
+    let x=mid
+    while(x<w && px[4*(430*w+x)+3]>128) x++
+    // Locate the blue denim below the hem and exposed skin below the cuff.
+    function edge(start,col,test){
+      for(let y=start;y<h;y++){
+        const i=4*(y*w+col)
+        if(test(px[i],px[i+2])) return y
+      }
+      return h
+    }
+    const hem=edge(440,mid+25,(red,blue)=>blue>red+16)
+    const cuff=edge(270,mid+132,(red,blue)=>red>110 && red>blue+16)
+    let head=0
+    for (let k=0;k<140*w*4;k++)head+=px[k]
+    return {waist:x-mid,hem,cuff,head}
+  })
+}
+
 async function exercise(browser) {
   const p=await browser.newPage({viewport:{width:1200,height:820},reducedMotion:'reduce'})
   const errors=[]
@@ -51,6 +83,22 @@ async function exercise(browser) {
   assert.ok(first.count>520 && first.light<105,JSON.stringify(first))
   assert.equal(await angle(),0)
   await fits()
+  assert.equal(await stage.getAttribute('data-wearing'),'M')
+  let previous
+  for(const [index,size] of ['XS','S','M','L','XL','XXL'].entries()) {
+    await click('[data-fit='+size+']')
+    const current=await measureFit(stage,size)
+    assert.deepEqual((await p.locator('.fit-measures').textContent()).match(/\d+/g).map(Number),[48+index*3,66+index*2])
+    if(previous) {
+      for(const property of ['waist','hem','cuff']) {
+        assert.ok(current[property]>previous[property],size+' '+JSON.stringify({previous,current}))
+      }
+      assert.equal(current.head,previous.head)
+    }
+    previous=current
+  }
+  await click('[data-fit=M]')
+  assert.equal((await pose()).signature,first.signature)
   const box=await stage.boundingBox()
   await p.mouse.move(box.x+box.width*.28,box.y+box.height*.52)
   await p.mouse.down()
@@ -75,15 +123,20 @@ async function exercise(browser) {
   await click('.auto-spin')
   assert.equal(await p.locator('.auto-spin').getAttribute('aria-pressed'),'false')
   await click('[data-zoom="1"]')
+  await click('[data-fit=XL]')
   await click('[data-shade=white]')
   assert.ok((await pose()).light>140)
+  assert.equal(await stage.getAttribute('data-wearing'),'XL')
   await click('.studio-buy')
   assert.equal(await p.locator('#sheet [data-colour=white]').getAttribute('aria-pressed'),'true')
-  await click('[data-size=M]')
+  assert.equal(await p.locator('[data-size=XL]').getAttribute('aria-pressed'),'true')
+  await click('[data-size=L]')
   await click('.on-model')
   await ready()
+  assert.equal(await stage.getAttribute('data-wearing'),'L')
+  await click('[data-fit=S]')
   await p.keyboard.press('Escape')
-  assert.equal(await p.locator('[data-size=M]').getAttribute('aria-pressed'),'true')
+  assert.equal(await p.locator('[data-size=S]').getAttribute('aria-pressed'),'true')
   assert.equal(requests,1)
   await click('#sheet [data-do=return]')
   await p.keyboard.press('Escape')
@@ -95,15 +148,18 @@ async function exercise(browser) {
   const prints=new Set()
   for(const design of catalog) {
     if(engine!=='chromium' && !['starry','peace'].includes(design.id)) continue
-    await p.goto(url+'?design='+design.id+'&view=360')
+    await p.goto(url+'?design='+design.id+'&view=360&size=XS')
     await ready()
+    assert.equal(await stage.getAttribute('data-wearing'),'XS')
     assert.equal(await angle(),design.back?180:0)
     assert.equal(await p.locator('#quick-title').textContent(),await p.locator('#sheet-title').textContent())
     for(const colour of design.colours) {
       await click('[data-shade='+colour+']')
       await ready()
+      await click('[data-fit=XXL]')
       await click('[data-angle="0"]')
       const front=await pose()
+      assert.equal(await stage.getAttribute('data-wearing'),'XXL')
       await click('[data-angle="180"]')
       const back=await pose()
       assert.ok(front.count>480 && back.count>480,design.id+' '+colour)
@@ -122,7 +178,7 @@ async function exercise(browser) {
     await fits()
   }
   assert.deepEqual(errors,[])
-  console.log(engine,'passed. 360 rotation, zoom, playback, colour, size retention, direct links and',checked,'two-sided variants.')
+  console.log(engine,'passed. Six shirt silhouettes, rotation, zoom, playback, colour, size retention, direct links and',checked,'two-sided variants.')
 }
 
 async function touchFallback(browser) {
@@ -134,23 +190,32 @@ async function touchFallback(browser) {
       return name.startsWith('webgl')?null:original.call(this,name,...rest)
     }
   })
-  await p.goto(url+'?design=wave&view=360')
+  await p.goto(url+'?design=palm&colour=black&view=360&size=XS')
   const stage=p.locator('[data-ready=true]')
   await stage.waitFor()
+  const small=await measureFit(stage,'XS')
+  await p.locator('[data-fit=XXL]').tap()
+  const large=await measureFit(stage,'XXL')
+  assert.ok(large.waist>small.waist && large.hem>small.hem && large.cuff>small.cuff)
+  assert.equal(small.head,large.head)
+  // Chromium may suppress clicks immediately after a fast swipe. Exercise
+  // the back button first, then rotate away from the selected 180° view.
+  await p.locator('[data-angle="180"]').tap()
+  assert.equal(await p.locator('.angle-control input').inputValue(),'180')
   const session=await p.context().newCDPSession(p)
   const send=(type,x)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:x===undefined?[]:[{x,y:232}]})
   await send('touchStart',62)
   await send('touchMove',138)
   await send('touchMove',270)
   await send('touchEnd')
-  await p.waitForFunction(()=>Number(document.querySelector('.angle-control input').value)>100)
-  await p.locator('[data-angle="180"]').tap()
   await p.waitForFunction(()=>{
     const c=document.querySelector('.studio-stage canvas')
-    return c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]===255
+    return !c.parentElement.classList.contains('turning') &&
+      Number(document.querySelector('.angle-control input').value)>280 &&
+      c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3]===255
   })
-  assert.equal(await p.locator('.angle-control input').inputValue(),'180')
-  console.log('Touch rotation and the software 3D fallback passed.')
+  assert.equal(await stage.getAttribute('data-wearing'),'XXL')
+  console.log('Touch rotation, animated size changes and the software 3D fallback passed.')
 }
 
 ;(async()=>{

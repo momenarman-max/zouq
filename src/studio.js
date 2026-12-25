@@ -29,6 +29,15 @@ function studioView({i,colour}) {
           </div>
         </div>
       </div>
+      <div class="studio-fit">
+        <div class="fit-heading">
+          <span>${word('المقاس','Size')}</span>
+          <span class="fit-measures" role="status"></span>
+        </div>
+        <div class="sizes" dir="ltr" role="group" aria-label="${word('المقاس على الموديل','Size on model')}">
+          ${sizes.map(size=>`<button data-fit="${size}">${size}</button>`).join('')}
+        </div>
+      </div>
       <div class="studio-turn">
         <div class="angle-control" dir="ltr">
           <input type="range" min="0" max="360" step="1" aria-label="${word('زاوية الدوران','Rotation angle')}">
@@ -40,8 +49,8 @@ function studioView({i,colour}) {
           <button class="auto-spin" aria-pressed="false"></button>
         </div>
       </div>
-      <button class="primary studio-buy">${word('المقاسات والتفاصيل','Sizes and details')}${icon('arrow')}</button>
-      <p class="studio-note">${word('عرض تقريبي للطبعة، والمقاس على الموديل للتوضيح.','An illustration of the print and fit. Use the size guide for measurements.')}</p>
+      <button class="primary studio-buy"><span></span>${icon('arrow')}</button>
+      <p class="studio-note">${word('القياسات للتيشيرت المفرود. القَصّة على الموديل تقريبية.','Measured flat. Fit is approximate on this model.')}</p>
     </div>
   </div>`
 }
@@ -61,12 +70,54 @@ function openStudio() {
   let canvas=find('canvas')
   let angle=state.back?180:0,zoom=1,playing=false,drag=null
   let renderer,tile,frame=0,previousTime=0,loadId=0,disposed=false
+  let shownSize,fit,transition
   const normalize=n=>(n%360+360)%360
   const alive=()=>!disposed && quick.open && root.isConnected
 
+  function showFit() {
+    // Show M by default without selecting a size in the order until the
+    // shopper chooses a button or explicitly continues with that size.
+    const stocked=size=>optionAvailable(state.i,state.colour,size)
+    const size=[state.size,'M','L','S','XL','XS','XXL'].find(s=>s && stocked(s))
+    const next=size || 'M'
+    canvas.setAttribute('aria-label',collection[state.i][lang][0]+' · '+text(state.colour)+' · '+next+' · 360°')
+    const {width,length}=sizeChart[next]
+    root.querySelectorAll('[data-fit]').forEach(el=>{
+      el.disabled=!stocked(el.dataset.fit)
+      el.setAttribute('aria-pressed',el.dataset.fit===size)
+    })
+    find('.fit-measures').textContent=size
+      ? word(`العرض ${width} سم · الطول ${length} سم`,`Width ${width} cm · Length ${length} cm`)
+      : word('نفد هذا اللون','This colour is sold out')
+    find('.studio-buy span').textContent=size
+      ? word(`تابع بمقاس ${size}`,`Continue with ${size}`)
+      : word('تفاصيل القطعة','Product details')
+    if(shownSize===next) return
+    shownSize=next
+    if(tile && fit && !reduceMotion.matches) {
+      transition={from:fit,start:performance.now()}
+    } else {
+      transition=null
+      fit=sizeChart[next]
+    }
+    schedule()
+  }
   function draw(time) {
     frame=0
     if(!alive() || !renderer || !tile) return
+    if(transition) {
+      const {from,start}=transition
+      const to=sizeChart[shownSize]
+      const t=Math.max(0,(time-start)/260)
+      if(t<1 && !reduceMotion.matches) {
+        const ease=t*t*(3-2*t)
+        fit={width:from.width+(to.width-from.width)*ease,length:from.length+(to.length-from.length)*ease}
+        schedule()
+      } else {
+        fit=to
+        transition=null
+      }
+    }
     if(playing) {
       if(previousTime) angle=normalize(angle+Math.min(100,time-previousTime)*.035)
       previousTime=time
@@ -75,7 +126,7 @@ function openStudio() {
     }
     const {clientWidth:w,clientHeight:h}=stage
     if(!w || !h) return
-    const fast=renderer.software && (playing || drag)
+    const fast=renderer.software && (playing || drag || transition)
     const max=renderer.software?(fast?505:1000):1750
     const ratio=Math.min(max/Math.max(w,h),Math.max(devicePixelRatio,fast?1:1.5))
     const width=Math.round(w*ratio),height=Math.round(h*ratio)
@@ -83,7 +134,8 @@ function openStudio() {
       canvas.width=width
       canvas.height=height
     }
-    renderer.draw(angle*Math.PI/180,zoom)
+    renderer.draw(angle*Math.PI/180,zoom,fit.width/sizeChart.M.width-1,fit.length/sizeChart.M.length-1)
+    stage.dataset.wearing=transition?'':shownSize
     stage.dataset.ready='true'
     stage.setAttribute('aria-busy','false')
     message.hidden=true
@@ -166,10 +218,15 @@ function openStudio() {
   }
   const observer=new ResizeObserver(schedule)
   observer.observe(stage)
+  function refreshStock(event) {
+    if(event.key==='zouq.ledger' && alive()) showFit()
+  }
+  window.addEventListener('storage',refreshStock)
   function cleanup() {
     disposed=true
     cancelAnimationFrame(frame)
     observer.disconnect()
+    window.removeEventListener('storage',refreshStock)
     renderer?.destroy()
     canvas.width=canvas.height=1
     tile=renderer=null
@@ -211,23 +268,32 @@ function openStudio() {
     if(button===spin) {hint.hidden=true;autoplay(!playing)}
     if(d.angle!==undefined) turn(Number(d.angle))
     if(d.zoom) {hint.hidden=true;changeZoom(Number(d.zoom))}
+    if(d.fit) {
+      hint.hidden=true
+      chooseSize(d.fit)
+      showFit()
+    }
     if(d.retry!==undefined) dress()
     if(d.shade && state.colour!==d.shade) {
       chooseColour(d.shade)
       if($('#issue')) $('#issue').textContent=''
       find('.studio-shades strong').textContent=text(d.shade)
       root.querySelectorAll('[data-shade]').forEach(el=>el.setAttribute('aria-pressed',el===button))
+      showFit()
       dress()
     }
     if(button.classList.contains('studio-buy')) {
+      chooseSize(shownSize)
       quick.close()
-      if(state.type==='preview') openProduct(current)
-      const sizes=sheet.querySelector('.sizes')
-      sizes.scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'})
-      sizes.querySelector('button:enabled')?.focus({preventScroll:true})
+      if(state.type==='preview') openProduct(state)
+      const options=sheet.querySelector('.sizes')
+      options.scrollIntoView({block:'center',behavior:reduceMotion.matches?'instant':'smooth'})
+      const selected=options.querySelector('[aria-pressed=true]:enabled') || sheet.querySelector('.palette [aria-pressed=true]')
+      selected?.focus({preventScroll:true})
     }
   })
   position()
+  showFit()
   autoplay(false)
   changeZoom(0)
   dress()

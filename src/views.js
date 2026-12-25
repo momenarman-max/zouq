@@ -125,7 +125,7 @@ function sizeGuide() {
   return `<div class="top-line"><h2 id="quick-title">${word('دليل المقاسات','Size guide')}</h2>${closeControl()}</div>
     <p>${word('قارن بتيشيرت مفرود أمامك. قِس العرض من إبط إلى إبط، والطول من أعلى الكتف إلى الحافة السفلية.','Lay a tee flat. Measure the width from pit to pit and the length from the top of the shoulder to the hem.')}</p>
     <table><thead><tr><th>${word('المقاس','Size')}</th><th>${word('العرض (سم)','Width (cm)')}</th><th>${word('الطول (سم)','Length (cm)')}</th></tr></thead>
-      <tbody>${sizes.map((s,j)=>`<tr><th>${s}</th><td>${48+j*3}</td><td>${66+j*2}</td></tr>`).join('')}</tbody>
+      <tbody>${sizes.map(s=>`<tr><th>${s}</th><td>${sizeChart[s].width}</td><td>${sizeChart[s].length}</td></tr>`).join('')}</tbody>
     </table>
     <p class="demo-note">${word('قياسات افتراضية لتجربة المتجر.','Sample measurements for this demo.')}</p>`
 }

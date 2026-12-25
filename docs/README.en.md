@@ -19,9 +19,11 @@ ZOUQ is an Arabic-first T-shirt storefront built with HTML, CSS and JavaScript. 
 
 Choose **On model 360°** from a hanger preview or the product page. Open [Palm Sunset](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=360) or [Space Division](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=360) directly. Drag horizontally, use the slider or arrow keys, or choose **Spin**. Zoom in for a close look at the print or out for a full-length view. Switching colour also updates the product page.
 
-[![Space Division on the model, seen from behind](screenshots/studio-en.jpg)](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=360)
+Compare [XS](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=360&size=XS) and [XXL](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=360&size=XXL). Changing size adjusts the width, length and sleeves without moving the camera. The viewer shows flat garment measurements in centimetres. Choose **Continue with** to take the displayed size to the product page. Crossed-out sizes are sold out in the current colour.
 
-The viewer applies front and back artwork to the same fixed-size 3D model. Side views and print placement are illustrative. Refer to the size guide for measurements. For custom designs, upload one centred, straight-on photo per side.
+[![Space Division in S on the model, seen from behind](screenshots/studio-en.jpg)](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=360&size=S)
+
+Fit and print placement are approximate on a single body shape. Compare the size guide with a tee that fits you. For custom designs, upload one centred, straight-on photo per side.
 
 The shop loads the [Mint model](https://mint.gg/free-3d-models/man-in-casual-clothes) from a local [CC0 asset](../assets/studio/LICENSE.txt) on first use. [Model rendering](../src/model.js) uses WebGL with a Canvas 2D software fallback. [The viewer](../src/studio.js) switches designs without downloading the model again on the same page.
 
@@ -63,7 +65,7 @@ npm test
 | [store.cjs](../tests/store.cjs) | Hover, preview, keyboard, touch in Chromium, responsive layouts, language, favourites and bag persistence |
 | [commerce.cjs](../tests/commerce.cjs) | Size availability, discounts, delivery, checkout privacy, status changes across tabs, cancellation and reorder |
 | [manager.cjs](../tests/manager.cjs) | Product creation and edits, uploads, reload, size counts, order filters, historic receipts and responsive layouts |
-| [studio.cjs](../tests/studio.cjs) | Rotation, print rendering, colours, zoom, playback, touch, software fallback and all 18 original variants in Chromium |
+| [studio.cjs](../tests/studio.cjs) | Rendered width, hem and cuff across six sizes, selection, rotation, prints, colours, zoom, playback, touch, software fallback and all 18 original variants in Chromium |
 
 The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pushes to `main`. Vercel builds `main` with `node build.cjs` and serves `dist/`. To build without running tests, use `npm run build`.
 
@@ -71,7 +73,7 @@ The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pu
 
 | Location | What to change |
 | --- | --- |
-| [Catalog](../src/catalog.js) and [product photos](../assets/products/) | Bilingual copy, prices and the 20 original two-sided photos for 11 designs |
+| [Catalog](../src/catalog.js) and [product photos](../assets/products/) | Shared `sizeChart` in centimetres, bilingual copy, prices and the 20 original two-sided photos for 11 designs |
 | [Garments](../src/garments.js) and [rail](../src/rail.js) | SVG clipping, front and back artwork, movement and gestures |
 | [Boutique](../src/boutique.js), [views](../src/views.js) and [shop](../src/shop.js) | Collections, search, product screens, interactions and browser storage |
 | [Commerce](../src/commerce.js) and [orders](../src/orders.js) | Availability, totals, shipping, discount, receipts and demo inventory |
