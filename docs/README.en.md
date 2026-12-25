@@ -15,6 +15,16 @@ ZOUQ is an Arabic-first T-shirt storefront built with HTML, CSS and JavaScript. 
 
 **Demo scope.** No payment or shipment takes place. Every visitor manages their own browser data. There is no shared inventory, customer authentication or protected admin service. The order history excludes the recipient’s name, phone number and address. Clearing site data removes local orders and stock changes.
 
+## See the shirt on a model
+
+Choose **On model 360°** from a hanger preview or the product page. Open [Palm Sunset](https://zouq-gamma.vercel.app/?design=palm&colour=black&view=360) or [Space Division](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=360) directly. Drag horizontally, use the slider or arrow keys, or choose **Spin**. Zoom in for a close look at the print or out for a full-length view. Switching colour also updates the product page.
+
+[![Space Division on the model, seen from behind](screenshots/studio-en.jpg)](https://zouq-gamma.vercel.app/?design=orbit&colour=white&view=360)
+
+The viewer applies front and back artwork to the same fixed-size 3D model. Side views and print placement are illustrative. Refer to the size guide for measurements. For custom designs, upload one centred, straight-on photo per side.
+
+The shop loads the [Mint model](https://mint.gg/free-3d-models/man-in-casual-clothes) from a local [CC0 asset](../assets/studio/LICENSE.txt) on first use. [Model rendering](../src/model.js) uses WebGL with a Canvas 2D software fallback. [The viewer](../src/studio.js) switches designs without downloading the model again on the same page.
+
 ## Manage the demo
 
 Open [Products](https://zouq-gamma.vercel.app/?admin=products) or select **Demo store manager** from the shop menu. Choose **EN** to switch to English.
@@ -30,7 +40,7 @@ Product edits, stock and receipts use localStorage. Uploaded photos are resized 
 
 ## Run locally
 
-Open `index.html` directly after extracting the [source archive](https://github.com/momenarman-max/zouq/archive/refs/heads/main.zip), or use Node.js 24 and npm to run the preview server at [127.0.0.1:4173](http://127.0.0.1:4173). The storefront loads its own images and fonts. No runtime packages, API keys or environment files are required.
+You can browse the rail by opening `index.html` after extracting the [source archive](https://github.com/momenarman-max/zouq/archive/refs/heads/main.zip). For the 3D viewer, use the live site or run the preview server with Node.js 24 and npm at [127.0.0.1:4173](http://127.0.0.1:4173). The shop serves its own photos, fonts and model. No runtime packages, API keys or environment files are required.
 
 ```sh
 git clone https://github.com/momenarman-max/zouq.git
@@ -46,13 +56,14 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs three browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
+`npm test` builds the public files, starts a temporary server on an available port, checks image routes and runs four browser suites. Each suite uses a fresh browser context. To run a different engine, install its Playwright browser and set `ENGINE` to `firefox` or `webkit` before testing.
 
 | File | Coverage |
 | --- | --- |
 | [store.cjs](../tests/store.cjs) | Hover, preview, keyboard, touch in Chromium, responsive layouts, language, favourites and bag persistence |
 | [commerce.cjs](../tests/commerce.cjs) | Size availability, discounts, delivery, checkout privacy, status changes across tabs, cancellation and reorder |
 | [manager.cjs](../tests/manager.cjs) | Product creation and edits, uploads, reload, size counts, order filters, historic receipts and responsive layouts |
+| [studio.cjs](../tests/studio.cjs) | Rotation, print rendering, colours, zoom, playback, touch, software fallback and all 18 original variants in Chromium |
 
 The [workflow](../.github/workflows/storefront.yml) runs on pull requests and pushes to `main`. Vercel builds `main` with `node build.cjs` and serves `dist/`. To build without running tests, use `npm run build`.
 

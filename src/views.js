@@ -54,8 +54,13 @@ function hangingShirt() {
   </button>`
 }
 function faceControl() {
-  return `<div class="face-control" role="group" aria-label="${word('جهة العرض','View side')}">
-    ${['front','back'].map((side,n)=>`<button data-do="side" data-side="${side}" aria-pressed="${!!n===page().back}">${text(side)}</button>`).join('')}
+  return `<div class="photo-actions">
+    <div class="face-control" role="group" aria-label="${word('جهة العرض','View side')}">
+      ${['front','back'].map((side,n)=>`<button data-do="side" data-side="${side}" aria-pressed="${!!n===page().back}">${text(side)}</button>`).join('')}
+    </div>
+    <button class="on-model" data-do="studio" aria-haspopup="dialog">${icon('orbit-view')}
+      <span>${word('على موديل','On model')} <bdi dir="ltr">360°</bdi></span>
+    </button>
   </div>`
 }
 function previewPage() {

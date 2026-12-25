@@ -114,6 +114,14 @@ async function exercise(browser) {
   assert.equal(await read('#blurb h1'),name)
   assert.equal(await read('#blurb p'),'From morning to midnight.')
   await click('.hanger.current')
+  if(!url.startsWith('file:')) {
+    await action('studio')
+    await field('.studio-stage[data-ready=true]').waitFor()
+    assert.equal(await read('#quick-title'),name)
+    await click('.studio-turn [data-angle="180"]')
+    assert.equal(await field('.angle-control input').inputValue(),'180')
+    await click('#quick [data-do=close]')
+  }
   await action('side')
   await click('[data-side=back]')
   await action('enlarge')

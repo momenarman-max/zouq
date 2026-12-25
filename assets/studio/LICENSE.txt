@@ -1,0 +1,11 @@
+Man in Casual Clothes by Mint
+https://mint.gg/free-3d-models/man-in-casual-clothes
+
+Mint provides the original model under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+This copy keeps the original geometry and diffuse texture, removes the
+unused normal and material textures and uses 16-bit triangle indices.
+
+The CC0 dedication applies to this model. ZOUQ product photography is
+loaded separately at runtime and is not part of this asset.

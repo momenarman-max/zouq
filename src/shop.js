@@ -500,6 +500,7 @@ document.addEventListener('click',event=>{
     case 'confirm-cancel':quick.close();updateOrder(true);break
     case 'print':window.print();break
     case 'copy-link':shareProduct();break
+    case 'studio':openStudio();break
     case 'prev': rail.move(-1); break
     case 'next': rail.move(1); break
     case 'flip': rail.flip(); break
@@ -588,5 +589,6 @@ function openSharedDesign() {
   const colour=Object.hasOwn(photos,selected)?selected:Object.keys(photos)[0]
   rail.select(i,colour,!!back)
   openProduct({i,colour,back:!!back})
+  if(params.get('view')==='360') openStudio()
 }
 openSharedDesign()

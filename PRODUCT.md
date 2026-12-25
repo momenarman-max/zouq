@@ -8,6 +8,8 @@ Shoppers can open a print from the hanging rail, a curated collection, a saved l
 
 The owner provided 20 two-sided product shots and four reference frames. The 11 designs have 18 distinct colour combinations and two extra space-print shots. Keep the product art and proportions faithful.
 
+Every design, including a local addition, can be viewed on a rotating adult 3D model. The print preview shows both sides using one fixed pose and body shape. It does not estimate a customer's size or simulate individual fit.
+
 ## Demo
 The owner requested an all-demo store. Prices, sizing and delivery choices are illustrative. Never contact a seller, collect payment or submit a real order. All confirmation screens must explicitly identify the simulation.
 

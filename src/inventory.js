@@ -55,6 +55,7 @@ function lineDesign(line) {
 // Photos stay in this browser. Only their generated keys are kept in the ledger.
 // Each replacement has a new key so earlier receipts can keep the original.
 const imageURLs=new Map()
+const pendingImages=new Map()
 let photoDB
 function localPhotos() {
   if (!photoDB) photoDB=new Promise((resolve,reject)=>{
@@ -85,6 +86,11 @@ function forgetPhoto(key) {
   if (imageURLs.get(key)) URL.revokeObjectURL(imageURLs.get(key))
   imageURLs.delete(key)
 }
+function requestPhoto(key) {
+  if(imageURLs.get(key)) return Promise.resolve(imageURLs.get(key))
+  if(!pendingImages.has(key)) pendingImages.set(key,loadPhoto(key).finally(()=>pendingImages.delete(key)))
+  return pendingImages.get(key)
+}
 async function loadPhoto(key) {
   try {
     const db=await localPhotos()
@@ -97,6 +103,7 @@ async function loadPhoto(key) {
     const url=URL.createObjectURL(new Blob([record.bytes],{type:record.type}))
     imageURLs.set(key,url)
     document.querySelectorAll('[data-image="'+key+'"]').forEach(el=>el.setAttribute('href',url))
+    return url
   } catch {
     imageURLs.delete(key)
     document.querySelectorAll('[data-image="'+key+'"]').forEach(el=>{
@@ -107,7 +114,7 @@ async function loadPhoto(key) {
 function uploadedShirt(key) {
   if (!imageURLs.has(key)) {
     imageURLs.set(key,null)
-    loadPhoto(key)
+    requestPhoto(key)
   }
   const url=imageURLs.get(key)
   return `<svg class="tee uploaded" aria-hidden="true" viewBox="0 0 1140 1000">
